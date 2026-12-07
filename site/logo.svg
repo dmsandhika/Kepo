@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="kepo">
+  <title>kepo</title>
+  <rect width="96" height="96" rx="24" fill="#D7263D"/>
+  <path d="M14 50 Q48 16 82 50 Q48 82 14 50 Z" fill="#FFFFFF"/>
+  <circle cx="58" cy="45" r="12" fill="#16161A"/>
+  <circle cx="62" cy="41" r="3.5" fill="#FFFFFF"/>
+</svg>

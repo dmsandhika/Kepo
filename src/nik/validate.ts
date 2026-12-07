@@ -1,5 +1,7 @@
-import type { ErrorCode, Result } from '../core/index.js';
-import { err, getMessage, ok } from '../core/index.js';
+import type { Result } from '../core/index.js';
+import { err } from '../core/index.js';
+import type { NikErrorCode } from './messages.js';
+import { NIK_MESSAGES } from './messages.js';
 import { PROVINCE_CODES } from './provinces.js';
 import type { NikInfo, NikOptions } from './types.js';
 
@@ -9,16 +11,21 @@ const pad = (n: number, width = 2) => String(n).padStart(width, '0');
  * Validasi struktural NIK (16 digit) dan ekstrak infonya.
  * Bukan verifikasi ke Dukcapil.
  */
-export function validateNik(input: unknown, options: NikOptions = {}): Result<NikInfo> {
+export function validateNik(
+  input: unknown,
+  options: NikOptions = {},
+): Result<NikInfo, NikErrorCode> {
   const { locale = 'id', now = new Date() } = options;
-  const fail = (code: ErrorCode) => err(code, getMessage(code, locale));
+  const fail = (code: NikErrorCode, text: Record<'id' | 'en', string>) => err(code, text[locale]);
 
-  if (typeof input !== 'string') return fail('INVALID_TYPE');
-  if (input.length !== 16) return fail('INVALID_LENGTH');
-  if (!/^\d+$/.test(input)) return fail('INVALID_FORMAT');
+  if (typeof input !== 'string') return fail('INVALID_TYPE', NIK_MESSAGES.type());
+  if (input.length !== 16) return fail('INVALID_LENGTH', NIK_MESSAGES.length(input.length));
+  if (!/^\d+$/.test(input)) return fail('INVALID_FORMAT', NIK_MESSAGES.digits());
 
   const provinceCode = input.slice(0, 2);
-  if (!PROVINCE_CODES.has(provinceCode)) return fail('UNKNOWN_REGION');
+  if (!PROVINCE_CODES.has(provinceCode)) {
+    return fail('UNKNOWN_REGION', NIK_MESSAGES.province(provinceCode));
+  }
 
   const rawDay = Number(input.slice(6, 8));
   const month = Number(input.slice(8, 10));
@@ -33,18 +40,22 @@ export function validateNik(input: unknown, options: NikOptions = {}): Result<Ni
   const date = new Date(Date.UTC(year, month - 1, day));
   const validDate =
     date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-  if (!validDate || date.getTime() > now.getTime()) return fail('INVALID_DATE');
+  if (!validDate || date.getTime() > now.getTime())
+    return fail('INVALID_DATE', NIK_MESSAGES.date());
 
   const serial = input.slice(12);
-  if (serial === '0000') return fail('INVALID_FORMAT');
+  if (serial === '0000') return fail('INVALID_FORMAT', NIK_MESSAGES.serial());
 
-  return ok({
-    nik: input,
-    provinceCode,
-    regencyCode: input.slice(0, 4),
-    districtCode: input.slice(0, 6),
-    birthDate: `${pad(year, 4)}-${pad(month)}-${pad(day)}`,
-    gender: female ? 'female' : 'male',
-    serial,
-  });
+  return {
+    ok: true,
+    value: {
+      nik: input,
+      provinceCode,
+      regencyCode: input.slice(0, 4),
+      districtCode: input.slice(0, 6),
+      birthDate: `${pad(year, 4)}-${pad(month)}-${pad(day)}`,
+      gender: female ? 'female' : 'male',
+      serial,
+    },
+  };
 }

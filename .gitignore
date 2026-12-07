@@ -1,0 +1,40 @@
+# Dokumentasi/perencanaan (tidak di-commit)
+docs/
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Test & coverage
+coverage/
+.vitest-cache/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+.npmrc.local
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Claude Code (settings lokal)
+.claude/settings.local.json
+
+# Misc
+*.tgz
+.cache/
+.tmp/

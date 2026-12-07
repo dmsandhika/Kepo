@@ -1,0 +1,4 @@
+[
+  { "name": "kepo/nik", "path": "dist/nik/index.js", "import": "*", "limit": "2 KB" },
+  { "name": "kepo (root)", "path": "dist/index.js", "import": "*", "limit": "3 KB" }
+]

@@ -1,5 +1,5 @@
 // Demo memakai paket asli dari npm lewat CDN (versi dipin).
-const LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.1.0/nik';
+const LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.1.1/nik';
 
 // Hanya untuk demo: library 0.1 mengembalikan kode wilayah, bukan nama.
 const PROVINCES = {

@@ -178,7 +178,7 @@ if (r.ok) {
   r.value.provinceCode; // '32'
 } else {
   r.error.code;    // 'INVALID_DATE'
-  r.error.message; // 'Tanggal tidak valid.'
+  r.error.message; // 'Tanggal lahir pada NIK tidak valid.'
 }</code></pre>
           </figure>
           <figure>
@@ -191,7 +191,7 @@ maskNik('3204110609970001');
 // '3204********0001'
 
 validateNik('3204', { locale: 'en' });
-// error: 'Invalid length.'</code></pre>
+// error: 'NIK must be 16 digits, but received 4 characters.'</code></pre>
           </figure>
         </div>
       </section>

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>kepo — kepoin data Indonesia</title>
+    <meta
+      name="description"
+      content="Library TypeScript untuk validasi, parsing, dan format data khas Indonesia: NIK, NPWP, nomor HP, Rupiah, dan kode wilayah. Modular, offline, tanpa dependency."
+    />
+    <meta name="theme-color" content="#D7263D" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="kepo — kepoin data Indonesia" />
+    <meta
+      property="og:description"
+      content="Validasi, bongkar, dan rapikan NIK, NPWP, nomor HP, Rupiah, dan kode wilayah. TypeScript, modular, tanpa dependency."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="/fonts/space-grotesk-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Langsung ke konten</a>
+
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="/" aria-label="kepo, beranda">
+          <svg width="34" height="34" viewBox="0 0 96 96" aria-hidden="true">
+            <rect width="96" height="96" rx="24" fill="#D7263D" />
+            <path d="M14 50 Q48 16 82 50 Q48 82 14 50 Z" fill="#FFFFFF" />
+            <circle cx="58" cy="45" r="12" fill="#16161A" />
+            <circle cx="62" cy="41" r="3.5" fill="#FFFFFF" />
+          </svg>
+          <span>kepo</span>
+        </a>
+        <nav aria-label="Utama">
+          <a href="#demo">Coba</a>
+          <a href="#pakai">Pemakaian</a>
+          <a href="#modul">Modul</a>
+          <a href="https://github.com/dmsandhika/Kepo" rel="noopener">GitHub</a>
+          <a
+            class="nav-cta"
+            href="https://www.npmjs.com/package/@dmsandhika/kepo"
+            rel="noopener"
+            >npm</a
+          >
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero wrap">
+        <p class="eyebrow">TypeScript · ESM + CJS · tanpa dependency</p>
+        <h1>Kepoin data <em>Indonesia</em>.</h1>
+        <p class="lead">
+          Validasi, bongkar, dan rapikan data khas Indonesia. Mulai dari NIK: dibongkar sampai
+          ketahuan tanggal lahir, gender, dan asal daerahnya. Hasilnya bukan cuma
+          <code>true</code> atau <code>false</code>, tapi lengkap dengan alasan kalau gagal.
+        </p>
+
+        <div class="install">
+          <div class="pm" role="tablist" aria-label="Package manager">
+            <button type="button" role="tab" aria-selected="true" data-pm="npm i">npm</button>
+            <button type="button" role="tab" aria-selected="false" data-pm="pnpm add">pnpm</button>
+            <button type="button" role="tab" aria-selected="false" data-pm="yarn add">yarn</button>
+            <button type="button" role="tab" aria-selected="false" data-pm="bun add">bun</button>
+          </div>
+          <div class="cmd">
+            <code id="install-cmd">npm i @dmsandhika/kepo</code>
+            <button type="button" id="copy" class="copy">Salin</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="demo" class="wrap demo" aria-labelledby="demo-title">
+        <div class="section-head">
+          <h2 id="demo-title">Coba langsung</h2>
+          <p>
+            Ini memakai paket <code>@dmsandhika/kepo</code> asli yang berjalan di browsermu.
+            Tidak ada data yang dikirim ke server mana pun.
+          </p>
+        </div>
+
+        <div class="card playground">
+          <div class="pg-input">
+            <label for="nik">Masukkan NIK</label>
+            <input
+              id="nik"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="24"
+              value="3204110609970001"
+              aria-describedby="nik-hint"
+            />
+            <p id="nik-hint" class="hint">
+              Spasi, titik, dan strip diabaikan (<code>parseNik</code>). Contoh data fiktif:
+            </p>
+            <div class="samples" id="samples"></div>
+
+            <fieldset class="locale">
+              <legend>Bahasa pesan error</legend>
+              <label><input type="radio" name="locale" value="id" checked /> Indonesia</label>
+              <label><input type="radio" name="locale" value="en" /> English</label>
+            </fieldset>
+          </div>
+
+          <div class="pg-output" aria-live="polite" id="out">
+            <p class="muted" id="loading">Memuat library…</p>
+          </div>
+        </div>
+        <p class="fine">
+          Nama provinsi di demo ini hanya pemanis. Library saat ini mengembalikan kode wilayah;
+          lookup nama hadir di modul <code>region</code>.
+        </p>
+      </section>
+
+      <section class="wrap features" aria-labelledby="why-title">
+        <div class="section-head">
+          <h2 id="why-title">Kenapa kepo</h2>
+        </div>
+        <ul class="grid">
+          <li>
+            <h3>Hasil yang menjelaskan</h3>
+            <p>
+              <code>Result</code> dengan kode error (<code>INVALID_DATE</code>,
+              <code>UNKNOWN_REGION</code>, …) dan pesan dalam bahasa Indonesia atau Inggris.
+            </p>
+          </li>
+          <li>
+            <h3>Modular per subpath</h3>
+            <p>
+              Impor <code>@dmsandhika/kepo/nik</code> saja. Modul NIK sekitar 1 KB (brotli) dan
+              bisa di-tree-shake.
+            </p>
+          </li>
+          <li>
+            <h3>Offline, tanpa dependency</h3>
+            <p>
+              Semua aturan dan data berjalan lokal. Tidak ada panggilan jaringan, tidak ada
+              dependency runtime.
+            </p>
+          </li>
+          <li>
+            <h3>Aturan yang teliti</h3>
+            <p>
+              Tanggal +40 untuk perempuan, tahun kabisat, tanggal di masa depan, 38 kode provinsi
+              termasuk pemekaran Papua.
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <section id="pakai" class="wrap usage" aria-labelledby="usage-title">
+        <div class="section-head">
+          <h2 id="usage-title">Pemakaian</h2>
+        </div>
+        <div class="code-grid">
+          <figure>
+            <figcaption>Validasi dan bongkar</figcaption>
+            <pre><code>import { validateNik } from '@dmsandhika/kepo/nik';
+
+const r = validateNik('3204110609970001');
+
+if (r.ok) {
+  r.value.birthDate; // '1997-09-06'
+  r.value.gender;    // 'male'
+  r.value.provinceCode; // '32'
+} else {
+  r.error.code;    // 'INVALID_DATE'
+  r.error.message; // 'Tanggal tidak valid.'
+}</code></pre>
+          </figure>
+          <figure>
+            <figcaption>Input berformat dan penyamaran</figcaption>
+            <pre><code>import { parseNik, maskNik } from '@dmsandhika/kepo/nik';
+
+parseNik('3204 1106 0997 0001'); // ok: true
+
+maskNik('3204110609970001');
+// '3204********0001'
+
+validateNik('3204', { locale: 'en' });
+// error: 'Invalid length.'</code></pre>
+          </figure>
+        </div>
+      </section>
+
+      <section id="modul" class="wrap modules" aria-labelledby="mod-title">
+        <div class="section-head">
+          <h2 id="mod-title">Modul</h2>
+          <p>Satu paket, banyak subpath. Dirilis bertahap menuju 1.0.</p>
+        </div>
+        <ul class="mods">
+          <li class="done">
+            <code>nik</code><span>validateNik, parseNik, maskNik</span
+            ><b class="chip chip-ok">Tersedia 0.1</b>
+          </li>
+          <li><code>phone</code><span>normalisasi 08xx ↔ +628xx, operator</span><b class="chip">0.2</b></li>
+          <li><code>npwp</code><span>validasi 15 &amp; 16 digit, format</span><b class="chip">0.3</b></li>
+          <li><code>currency</code><span>Rupiah, terbilang, singkatan</span><b class="chip">0.4</b></li>
+          <li><code>zod · valibot</code><span>adapter schema</span><b class="chip">0.5</b></li>
+          <li><code>region</code><span>provinsi sampai kelurahan</span><b class="chip">0.7</b></li>
+        </ul>
+      </section>
+
+      <section class="wrap limits" aria-labelledby="lim-title">
+        <div class="card note">
+          <h2 id="lim-title">Batasan</h2>
+          <p>
+            Validasi bersifat <strong>struktural</strong>: panjang, format, tanggal, dan kode
+            wilayah. kepo <strong>tidak</strong> memverifikasi ke Dukcapil, DJP, atau bank. NIK
+            yang lolos belum tentu terdaftar atas nama siapa pun.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-inner">
+        <p>kepo · lisensi MIT</p>
+        <p>
+          <a href="https://github.com/dmsandhika/Kepo" rel="noopener">GitHub</a> ·
+          <a href="https://www.npmjs.com/package/@dmsandhika/kepo" rel="noopener">npm</a> ·
+          <a
+            href="https://github.com/dmsandhika/Kepo/blob/master/CHANGELOG.md"
+            rel="noopener"
+            >Changelog</a
+          >
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

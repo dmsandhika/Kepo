@@ -82,7 +82,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dmsandhika/kepo.git"
+    "url": "git+https://github.com/dmsandhika/Kepo.git"
   },
   "publishConfig": {
     "access": "public",

@@ -15,6 +15,7 @@ Library TypeScript untuk validasi, parsing, dan format data khas Indonesia. Bisa
 - **Modular per subpath.** Impor yang dibutuhkan saja (`@dmsandhika/kepo/nik`), bundle tetap kecil dan bisa di-tree-shake.
 - **Offline, tanpa dependency runtime.**
 - **ESM + CJS + type declarations**, Node 22 ke atas.
+- **Dipublish dengan provenance.** Rilis sejak `0.1.1` dibangun dan ditandatangani oleh GitHub Actions, jadi isi paket di npm bisa ditelusuri ke commit di repo ini. Lihat bagian Provenance di [halaman npm](https://www.npmjs.com/package/@dmsandhika/kepo).
 
 > **Status: 0.x.** Modul `nik` sudah tersedia. Modul lain menyusul sesuai [roadmap](#roadmap). Selama 0.x, API boleh berubah dan setiap perubahan dicatat di [CHANGELOG](./CHANGELOG.md).
 

@@ -6,6 +6,7 @@
 [![downloads](https://img.shields.io/npm/dw/@dmsandhika/kepo)](https://www.npmjs.com/package/@dmsandhika/kepo)
 [![CI](https://img.shields.io/github/actions/workflow/status/dmsandhika/Kepo/ci.yml?branch=master&label=CI)](https://github.com/dmsandhika/Kepo/actions/workflows/ci.yml)
 [![types](https://img.shields.io/npm/types/@dmsandhika/kepo)](https://www.npmjs.com/package/@dmsandhika/kepo)
+[![size](https://deno.bundlejs.com/badge?q=@dmsandhika/kepo/nik&label=kepo/nik)](https://bundlejs.com/?q=@dmsandhika/kepo/nik)
 [![license](https://img.shields.io/npm/l/@dmsandhika/kepo)](./LICENSE)
 
 Library TypeScript untuk validasi, parsing, dan format data khas Indonesia. Bisa dipakai langsung di form dan API.
@@ -46,7 +47,7 @@ if (result.ok) {
   //   serial: '0001',
   // }
 } else {
-  result.error; // { code: 'INVALID_LENGTH', message: 'Panjang tidak sesuai.' }
+  result.error; // { code: 'INVALID_LENGTH', message: 'NIK harus 16 digit, tetapi diterima 4 karakter.' }
 }
 
 // NIK dengan pemisah juga diterima oleh parseNik
@@ -59,7 +60,28 @@ maskNik('3204110609970001'); // '3204********0001'
 Semua fungsi `validate*` dan `parse*` mengembalikan `Result<T>`, jadi tidak ada `throw` untuk input yang salah:
 
 ```ts
-type Result<T> = { ok: true; value: T } | { ok: false; error: { code: string; message: string } };
+type Result<T, C extends string = string> =
+  | { ok: true; value: T }
+  | { ok: false; error: { code: C; message: string } };
+```
+
+Parameter kedua mempersempit kode error per modul. Untuk NIK tipenya `NikErrorCode`, jadi `switch` bisa diperiksa kelengkapannya oleh TypeScript:
+
+```ts
+import { validateNik } from '@dmsandhika/kepo/nik';
+
+const r = validateNik(input);
+if (!r.ok) {
+  switch (r.error.code) {
+    case 'INVALID_TYPE':
+    case 'INVALID_LENGTH':
+    case 'INVALID_FORMAT':
+      return 'Periksa kembali NIK-mu';
+    case 'INVALID_DATE':
+    case 'UNKNOWN_REGION':
+      return 'NIK tidak dikenali';
+  }
+}
 ```
 
 ## API `@dmsandhika/kepo/nik`
@@ -112,8 +134,8 @@ type Result<T> = { ok: true; value: T } | { ok: false; error: { code: string; me
 ### Catatan perilaku
 
 - Tahun lahir di NIK hanya 2 digit. Angka yang kurang dari atau sama dengan tahun berjalan dianggap abad 2000-an, sisanya 1900-an. Artinya orang yang berusia lebih dari 100 tahun akan terbaca salah.
-- Pesan error bisa diganti bahasa: `validateNik('3204', { locale: 'en' })` menghasilkan `Invalid length.`.
-- Paket utama (`@dmsandhika/kepo`) hanya mengekspor `ok`, `err`, dan tipe `Result`/`KepoError` untuk membuat hasil dengan kontrak yang sama.
+- Pesan error spesifik dan bisa diganti bahasa: `validateNik('3204')` menghasilkan `NIK harus 16 digit, tetapi diterima 4 karakter.`, sedangkan `{ locale: 'en' }` menghasilkan `NIK must be 16 digits, but received 4 characters.`. Gunakan `error.code` (bukan teks pesan) untuk logika program.
+- Paket utama (`@dmsandhika/kepo`) hanya mengekspor `ok`, `err`, dan tipe `Result`/`KepoError` untuk membuat hasil dengan kontrak yang sama. Tipe `NikErrorCode` dan `Locale` diekspor dari `@dmsandhika/kepo/nik`.
 
 ## Batasan
 

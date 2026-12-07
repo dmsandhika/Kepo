@@ -84,11 +84,46 @@ describe('validateNik', () => {
     expect(!r.ok && r.error.code).toBe('INVALID_FORMAT');
   });
 
-  it('pesan error mengikuti locale', () => {
-    const id = validateNik('3204', { locale: 'id' });
-    const en = validateNik('3204', { locale: 'en' });
-    expect(!id.ok && id.error.message).toBe('Panjang tidak sesuai.');
-    expect(!en.ok && en.error.message).toBe('Invalid length.');
+  it('pesan error spesifik dan mengikuti locale', () => {
+    const cases: Array<[unknown, string, string, string]> = [
+      [
+        '3204',
+        'INVALID_LENGTH',
+        'NIK harus 16 digit, tetapi diterima 4 karakter.',
+        'NIK must be 16 digits, but received 4 characters.',
+      ],
+      [123, 'INVALID_TYPE', 'NIK harus berupa string.', 'NIK must be a string.'],
+      [
+        '32041106099700AB',
+        'INVALID_FORMAT',
+        'NIK hanya boleh berisi angka.',
+        'NIK must contain digits only.',
+      ],
+      [
+        '9904110609970001',
+        'UNKNOWN_REGION',
+        'Kode provinsi 99 tidak dikenal.',
+        'Unknown province code 99.',
+      ],
+      [
+        '3204113102970001',
+        'INVALID_DATE',
+        'Tanggal lahir pada NIK tidak valid.',
+        'The birth date encoded in the NIK is not valid.',
+      ],
+      [
+        '3204110609970000',
+        'INVALID_FORMAT',
+        'Nomor urut NIK (4 digit terakhir) tidak boleh 0000.',
+        'The NIK serial number (last 4 digits) must not be 0000.',
+      ],
+    ];
+    for (const [input, code, id, en] of cases) {
+      const a = validateNik(input, { locale: 'id', now: NOW });
+      const b = validateNik(input, { locale: 'en', now: NOW });
+      expect(!a.ok && [a.error.code, a.error.message]).toEqual([code, id]);
+      expect(!b.ok && [b.error.code, b.error.message]).toEqual([code, en]);
+    }
   });
 
   it('memakai waktu sekarang jika `now` tidak diberikan', () => {

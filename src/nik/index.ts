@@ -1,2 +1,6 @@
-// Modul NIK (0.1): validateNik, parseNik, maskNik akan diimplementasikan di sini.
 export type { Result } from '../core/index.js';
+export type { MaskNikOptions } from './mask.js';
+export { maskNik } from './mask.js';
+export { parseNik } from './parse.js';
+export type { Gender, NikInfo, NikOptions } from './types.js';
+export { validateNik } from './validate.js';

@@ -4,10 +4,10 @@
 
 Library TypeScript untuk validasi, parsing, dan format data khas Indonesia, dengan adapter Zod/Valibot. Modular per subpath, offline, tanpa dependency runtime.
 
-> Status: pra-rilis (0.x), sedang dikembangkan. Modul pertama: `kepo/nik`.
+> Status: pra-rilis (0.x), sedang dikembangkan. Modul pertama: `@dmsandhika/kepo/nik`.
 
 ```ts
-import { parseNik } from 'kepo/nik';
+import { parseNik } from '@dmsandhika/kepo/nik';
 ```
 
 ## Batasan

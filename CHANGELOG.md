@@ -1,4 +1,4 @@
-# kepo
+# @dmsandhika/kepo
 
 ## 0.1.0
 

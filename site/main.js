@@ -1,7 +1,8 @@
 // Demo memakai paket asli dari npm lewat CDN (versi dipin).
-const LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.3.0/nik';
-const PHONE_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.3.0/phone';
-const NPWP_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.3.0/npwp';
+const LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.4.0/nik';
+const PHONE_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.4.0/phone';
+const NPWP_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.4.0/npwp';
+const CURRENCY_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.4.0/currency';
 
 // Hanya untuk demo: library mengembalikan kode wilayah, bukan nama.
 const PROVINCES = {
@@ -69,6 +70,15 @@ const NPWP_SAMPLES = [
   ['NIK sebagai NPWP', '3204110609970001'],
   ['Digit pengaman salah', '01.312.166.1-091.000', true],
   ['Terlalu pendek', '0131216600'],
+];
+
+const RUPIAH_SAMPLES = [
+  ['Rp1.250.000', 'Rp1.250.000'],
+  ['Satuan: 1,2 jt', '1,2 jt'],
+  ['Dengan desimal', 'Rp1.250.000,50'],
+  ['Gaya "Rp…,-"', 'Rp25.000,-'],
+  ['2,5 miliar', '2,5 miliar'],
+  ['Gaya Inggris (ditolak)', '1,250,000.50'],
 ];
 
 const MONTHS = [
@@ -396,7 +406,88 @@ async function setupNpwpPlayground() {
   render();
 }
 
-// Tab NIK / Nomor HP / NPWP
+// Playground Rupiah
+async function setupRupiahPlayground() {
+  const input = $('#rupiah');
+  const out = $('#rupiah-out');
+  const samples = $('#rupiah-samples');
+  const space = $('#rupiah-space');
+
+  let lib;
+  try {
+    lib = await import(CURRENCY_LIB_URL);
+  } catch {
+    out.replaceChildren(
+      el('p', {
+        class: 'muted',
+        text: 'Library gagal dimuat dari CDN. Periksa koneksimu lalu muat ulang halaman.',
+      }),
+    );
+    return;
+  }
+
+  const { parseRupiah, formatRupiah, abbreviateRupiah, terbilang } = lib;
+  const text = (result, fallback) => (result.ok ? result.value : fallback);
+
+  const render = () => {
+    const locale = document.querySelector('input[name="locale-rupiah"]:checked').value;
+    const parsed = parseRupiah(input.value, { locale });
+    const nodes = [];
+    const rawResults = { parseRupiah: parsed };
+
+    if (parsed.ok) {
+      const n = parsed.value;
+      const decimals = Number.isInteger(n) ? 0 : 2;
+      const opts = { locale, space: space.checked };
+      const formatted = formatRupiah(n, { ...opts, decimals });
+      const short = abbreviateRupiah(n, opts);
+      const words = terbilang(n, { locale, rupiah: true });
+      rawResults.formatRupiah = formatted;
+      rawResults.abbreviateRupiah = short;
+      rawResults.terbilang = words;
+      nodes.push(el('span', { class: 'badge ok', text: 'Valid' }));
+      nodes.push(
+        el('dl', { class: 'fields' }, [
+          ...field('Nilai', String(n)),
+          ...field('Format', text(formatted, '-'), 'formatRupiah'),
+          ...field('Singkatan', text(short, '-'), 'abbreviateRupiah'),
+          ...field('Terbilang', text(words, `tidak tersedia (${words.error?.code})`), 'terbilang'),
+        ]),
+      );
+    } else {
+      nodes.push(el('span', { class: 'badge bad', text: 'Tidak valid' }));
+      nodes.push(el('p', { class: 'err-code', text: parsed.error.code }));
+      nodes.push(el('p', { class: 'err-msg', text: parsed.error.message }));
+    }
+
+    nodes.push(
+      el('details', {}, [
+        el('summary', { text: 'Lihat Result mentah' }),
+        el('pre', { text: JSON.stringify(rawResults, null, 2) }),
+      ]),
+    );
+    out.replaceChildren(...nodes);
+  };
+
+  for (const [label, value] of RUPIAH_SAMPLES) {
+    const button = el('button', { type: 'button', text: label });
+    button.addEventListener('click', () => {
+      input.value = value;
+      render();
+      input.focus();
+    });
+    samples.append(button);
+  }
+
+  input.addEventListener('input', render);
+  space.addEventListener('change', render);
+  for (const radio of document.querySelectorAll('input[name="locale-rupiah"]')) {
+    radio.addEventListener('change', render);
+  }
+  render();
+}
+
+// Tab NIK / Nomor HP / NPWP / Rupiah
 function setupTabs() {
   const tabs = [...document.querySelectorAll('.tabs button')];
   for (const tab of tabs) {
@@ -415,3 +506,4 @@ setupTabs();
 setupPlayground();
 setupPhonePlayground();
 setupNpwpPlayground();
+setupRupiahPlayground();

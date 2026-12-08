@@ -63,7 +63,7 @@
         <h1>Kepoin data <em>Indonesia</em>.</h1>
         <p class="lead">
           Validasi, bongkar, dan rapikan data khas Indonesia. NIK dibongkar sampai ketahuan tanggal
-          lahir, gender, dan asal daerahnya; nomor HP dinormalkan dan ditebak operatornya; NPWP dibaca dan dikonversi ke 16 digit. Hasilnya
+          lahir, gender, dan asal daerahnya; nomor HP dinormalkan dan ditebak operatornya; NPWP dibaca dan dikonversi ke 16 digit; Rupiah diformat, dibaca, dan dieja. Hasilnya
           bukan cuma <code>true</code> atau <code>false</code>, tapi lengkap dengan alasan kalau
           gagal.
         </p>
@@ -95,6 +95,7 @@
           <button type="button" role="tab" id="tab-nik" aria-controls="panel-nik" aria-selected="true">NIK</button>
           <button type="button" role="tab" id="tab-phone" aria-controls="panel-phone" aria-selected="false">Nomor HP</button>
           <button type="button" role="tab" id="tab-npwp" aria-controls="panel-npwp" aria-selected="false">NPWP</button>
+          <button type="button" role="tab" id="tab-rupiah" aria-controls="panel-rupiah" aria-selected="false">Rupiah</button>
         </div>
 
         <div class="card playground" id="panel-nik" role="tabpanel" aria-labelledby="tab-nik">
@@ -190,6 +191,40 @@
             <p class="muted">Memuat library…</p>
           </div>
         </div>
+        <div class="card playground" id="panel-rupiah" role="tabpanel" aria-labelledby="tab-rupiah" hidden>
+          <div class="pg-input">
+            <label for="rupiah">Masukkan nominal</label>
+            <input
+              id="rupiah"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="32"
+              value="Rp1.250.000"
+              aria-describedby="rupiah-hint"
+            />
+            <p id="rupiah-hint" class="hint">
+              Format Indonesia: titik untuk ribuan, koma untuk desimal, boleh dengan satuan
+              (<code>1,2 jt</code>, <code>3 miliar</code>). Contoh:
+            </p>
+            <div class="samples" id="rupiah-samples"></div>
+
+            <fieldset class="locale">
+              <legend>Opsi</legend>
+              <label><input type="checkbox" id="rupiah-space" /> Spasi setelah Rp</label>
+            </fieldset>
+            <fieldset class="locale">
+              <legend>Bahasa pesan error</legend>
+              <label><input type="radio" name="locale-rupiah" value="id" checked /> Indonesia</label>
+              <label><input type="radio" name="locale-rupiah" value="en" /> English</label>
+            </fieldset>
+          </div>
+
+          <div class="pg-output" aria-live="polite" id="rupiah-out">
+            <p class="muted">Memuat library…</p>
+          </div>
+        </div>
         <p class="fine">
           Nama provinsi di demo NIK hanya pemanis. Library mengembalikan kode wilayah; lookup nama
           hadir di modul <code>region</code>. Deteksi operator di demo HP bersifat tebakan dari
@@ -213,8 +248,8 @@
           <li>
             <h3>Modular per subpath</h3>
             <p>
-              Impor <code>@dmsandhika/kepo/nik</code>, <code>/phone</code>, atau <code>/npwp</code>
-              saja. Tiap modul sekitar 1 sampai 1,5 KB (brotli) dan bisa di-tree-shake.
+              Impor <code>@dmsandhika/kepo/nik</code>, <code>/phone</code>, <code>/npwp</code>, atau
+              <code>/currency</code> saja. Tiap modul sekitar 1 sampai 2 KB (brotli) dan bisa di-tree-shake.
             </p>
           </li>
           <li>
@@ -313,6 +348,28 @@ formatNpwp('0013121660091000');
 // ok: '01.312.166.0-091.000'</code></pre>
           </figure>
         </div>
+        <div class="code-grid">
+          <figure>
+            <figcaption>Format dan baca Rupiah</figcaption>
+            <pre><code>import { formatRupiah, parseRupiah } from '@dmsandhika/kepo/currency';
+
+formatRupiah(1250000);
+// ok: 'Rp1.250.000'
+
+parseRupiah('Rp1.250.000,-'); // ok: 1250000
+parseRupiah('1,2 jt');        // ok: 1200000</code></pre>
+          </figure>
+          <figure>
+            <figcaption>Singkatan dan terbilang</figcaption>
+            <pre><code>import { abbreviateRupiah, terbilang } from '@dmsandhika/kepo/currency';
+
+abbreviateRupiah(1250000);
+// ok: 'Rp1,3 jt'
+
+terbilang(1250000);
+// ok: 'satu juta dua ratus lima puluh ribu'</code></pre>
+          </figure>
+        </div>
       </section>
 
       <section id="modul" class="wrap modules" aria-labelledby="mod-title">
@@ -333,7 +390,10 @@ formatNpwp('0013121660091000');
             <code>npwp</code><span>validasi 15 &amp; 16 digit, konversi, format</span
             ><b class="chip chip-ok">Tersedia 0.3</b>
           </li>
-          <li><code>currency</code><span>Rupiah, terbilang, singkatan</span><b class="chip">0.4</b></li>
+          <li class="done">
+            <code>currency</code><span>Rupiah: format, parse, terbilang, singkatan</span
+            ><b class="chip chip-ok">Tersedia 0.4</b>
+          </li>
           <li><code>zod · valibot</code><span>adapter schema</span><b class="chip">0.5</b></li>
           <li><code>region</code><span>provinsi sampai kelurahan</span><b class="chip">0.7</b></li>
         </ul>

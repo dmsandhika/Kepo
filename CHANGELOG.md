@@ -1,5 +1,11 @@
 # @dmsandhika/kepo
 
+## 0.5.0
+
+### Minor Changes
+
+- [#25](https://github.com/dmsandhika/Kepo/pull/25) [`0f91a70`](https://github.com/dmsandhika/Kepo/commit/0f91a70ff90bc86b2f6b180cc2795b1297bbff4e) Thanks [@dmsandhika](https://github.com/dmsandhika)! - Tambah adapter schema `@dmsandhika/kepo/zod` (zod 4) dan `@dmsandhika/kepo/valibot` (valibot 1): `nik()`, `npwp()`, `phoneId()`, dan `rupiah()`. Pesan error dan kode error kepo ikut terbawa ke issue, dan hasil parse sudah dinormalkan. Peer dependency dipersempit menjadi `zod ^4.0.0` dan `valibot ^1.0.0`. Tambah contoh React Hook Form di `examples/react-hook-form`.
+
 ## 0.4.0
 
 ### Minor Changes

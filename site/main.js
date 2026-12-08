@@ -484,6 +484,147 @@ async function setupRupiahPlayground() {
   render();
 }
 
+// Combobox yang bisa dicari (pola ARIA combobox + listbox, tanpa dependency).
+// Daftar disaring dengan mengetik; panah, Enter, Escape, dan klik bekerja seperti <select>.
+function createCombobox(root, { label, placeholder, onChange }) {
+  const listId = `${root.id}-list`;
+  const input = el('input', {
+    id: `${root.id}-input`,
+    class: 'combo-input',
+    type: 'text',
+    role: 'combobox',
+    autocomplete: 'off',
+    spellcheck: 'false',
+    placeholder,
+    'aria-label': label,
+    'aria-autocomplete': 'list',
+    'aria-expanded': 'false',
+    'aria-controls': listId,
+  });
+  const list = el('ul', { id: listId, class: 'combo-list', role: 'listbox', 'aria-label': label });
+  list.hidden = true;
+  input.disabled = true;
+  root.replaceChildren(input, list);
+
+  let items = [];
+  let selected = null;
+  let shown = [];
+  let active = -1;
+  let typing = false;
+
+  const isOpen = () => !list.hidden;
+  const setActive = (index) => {
+    active = index;
+    for (const [i, node] of [...list.children].entries())
+      node.classList.toggle('active', i === index);
+    const node = list.children[index];
+    if (node) {
+      input.setAttribute('aria-activedescendant', node.id);
+      node.scrollIntoView({ block: 'nearest' });
+    } else {
+      input.removeAttribute('aria-activedescendant');
+    }
+  };
+  const close = () => {
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  };
+  const revert = () => {
+    input.value = selected ? selected.name : '';
+    typing = false;
+  };
+  const choose = (item) => {
+    selected = item;
+    input.value = item.name;
+    typing = false;
+    close();
+    onChange(item.code);
+  };
+  const open = () => {
+    const query = typing ? input.value.trim().toLowerCase() : '';
+    shown = query
+      ? items.filter((i) => i.name.toLowerCase().includes(query) || i.code.startsWith(query))
+      : items;
+    const nodes = shown.map((item, i) => {
+      const node = el(
+        'li',
+        { id: `${listId}-${i}`, role: 'option', 'aria-selected': String(item === selected) },
+        [el('span', { text: item.name }), el('small', { text: item.code })],
+      );
+      node.addEventListener('mousedown', (event) => {
+        event.preventDefault(); // jaga fokus tetap di input
+        choose(item);
+      });
+      return node;
+    });
+    if (nodes.length === 0) nodes.push(el('li', { class: 'empty', text: 'Tidak ada hasil' }));
+    list.replaceChildren(...nodes);
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    const current = selected && !typing ? shown.indexOf(selected) : -1;
+    setActive(current >= 0 ? current : typing && shown.length > 0 ? 0 : -1);
+  };
+
+  input.addEventListener('focus', () => {
+    if (items.length > 0) open();
+  });
+  input.addEventListener('click', () => {
+    if (items.length > 0 && !isOpen()) open();
+  });
+  input.addEventListener('input', () => {
+    typing = true;
+    if (input.value === '' && selected) {
+      selected = null;
+      onChange('');
+    }
+    open();
+  });
+  input.addEventListener('blur', () => {
+    close();
+    revert();
+  });
+  input.addEventListener('keydown', (event) => {
+    if (items.length === 0) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!isOpen()) return open();
+      const last = shown.length - 1;
+      if (last < 0) return;
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      setActive(active < 0 ? (step === 1 ? 0 : last) : Math.min(last, Math.max(0, active + step)));
+    } else if (event.key === 'Enter' && isOpen() && shown[active]) {
+      event.preventDefault();
+      choose(shown[active]);
+    } else if (event.key === 'Escape' && isOpen()) {
+      event.preventDefault();
+      close();
+      revert();
+    }
+  });
+
+  return {
+    get value() {
+      return selected?.code ?? '';
+    },
+    /** Ganti daftar pilihan; pilihan lama dihapus. Daftar kosong menonaktifkan kolom. */
+    setItems(next) {
+      items = next;
+      selected = null;
+      input.value = '';
+      typing = false;
+      input.placeholder = placeholder;
+      input.disabled = next.length === 0;
+      close();
+    },
+    /** Kolom nonaktif dengan pesan di placeholder (mis. saat data sedang dimuat). */
+    setBusy(message) {
+      this.setItems([]);
+      input.placeholder = message;
+    },
+  };
+}
+
 // Playground Wilayah: lookup NIK, jelajah bertingkat, dan cari kode pos
 async function setupRegionPlayground() {
   const input = $('#region');
@@ -493,12 +634,27 @@ async function setupRegionPlayground() {
   const postalInput = $('#region-postal');
   const postalOut = $('#region-postal-out');
   const postalSamples = $('#region-postal-samples');
-  const selects = {
-    province: $('#region-prov'),
-    regency: $('#region-reg'),
-    district: $('#region-dis'),
-    village: $('#region-vil'),
+  const COMBO_LABELS = {
+    province: ['Provinsi', 'Pilih provinsi'],
+    regency: ['Kabupaten/kota', 'Pilih kab/kota'],
+    district: ['Kecamatan', 'Pilih kecamatan'],
+    village: ['Desa/kelurahan', 'Pilih desa/kelurahan'],
   };
+  const combos = {};
+  const onPick = {};
+  for (const [key, id] of [
+    ['province', '#region-prov'],
+    ['regency', '#region-reg'],
+    ['district', '#region-dis'],
+    ['village', '#region-vil'],
+  ]) {
+    const [label, placeholder] = COMBO_LABELS[key];
+    combos[key] = createCombobox($(id), {
+      label,
+      placeholder,
+      onChange: (code) => onPick[key](code),
+    });
+  }
 
   const lib = await loadRegion();
   if (!lib) {
@@ -573,27 +729,17 @@ async function setupRegionPlayground() {
   }
 
   // 2. jelajah bertingkat
-  const fill = (select, placeholder, items, label = (item) => item.name) => {
-    select.replaceChildren(el('option', { value: '', text: placeholder }));
-    for (const item of items) select.append(el('option', { value: item.code, text: label(item) }));
-    select.disabled = items.length === 0;
-  };
   const reset = (...keys) => {
-    const placeholders = {
-      regency: 'Pilih kab/kota',
-      district: 'Pilih kecamatan',
-      village: 'Pilih desa/kelurahan',
-    };
-    for (const key of keys) fill(selects[key], placeholders[key], []);
+    for (const key of keys) combos[key].setItems([]);
   };
   const itemsOf = (result) => (result.ok ? (result.value ?? []) : []);
 
   const renderDetail = async () => {
     const chosen = {
-      province: selects.province.value,
-      regency: selects.regency.value,
-      district: selects.district.value,
-      village: selects.village.value,
+      province: combos.province.value,
+      regency: combos.regency.value,
+      district: combos.district.value,
+      village: combos.village.value,
     };
     const deepest = chosen.village
       ? ['Desa/kelurahan', await getVillage(chosen.village, { locale: locale() })]
@@ -616,37 +762,30 @@ async function setupRegionPlayground() {
     detail.replaceChildren(el('dl', { class: 'fields' }, rows), rawDetails(result));
   };
 
-  selects.province.addEventListener('change', () => {
+  onPick.province = (code) => {
     reset('regency', 'district', 'village');
-    const code = selects.province.value;
-    if (code) fill(selects.regency, 'Pilih kab/kota', itemsOf(listRegencies(code)));
+    if (code) combos.regency.setItems(itemsOf(listRegencies(code)));
     renderDetail();
-  });
-  selects.regency.addEventListener('change', () => {
+  };
+  onPick.regency = (code) => {
     reset('district', 'village');
-    const code = selects.regency.value;
-    if (code) fill(selects.district, 'Pilih kecamatan', itemsOf(listDistricts(code)));
+    if (code) combos.district.setItems(itemsOf(listDistricts(code)));
     renderDetail();
-  });
-  selects.district.addEventListener('change', async () => {
+  };
+  onPick.district = async (code) => {
     reset('village');
-    const code = selects.district.value;
     renderDetail();
     if (!code) return;
     // Desa/kelurahan async: data satu provinsi diunduh saat pertama dibutuhkan.
-    selects.village.replaceChildren(el('option', { text: 'Memuat desa/kelurahan…' }));
+    combos.village.setBusy('Memuat desa/kelurahan…');
     const result = await listVillages(code, { locale: locale() });
-    if (selects.district.value !== code) return;
-    if (result.ok) {
-      fill(selects.village, 'Pilih desa/kelurahan', result.value ?? []);
-    } else {
-      selects.village.replaceChildren(el('option', { text: result.error.message }));
-    }
-  });
-  selects.village.addEventListener('change', renderDetail);
+    if (combos.district.value !== code) return;
+    if (result.ok) combos.village.setItems(result.value ?? []);
+    else combos.village.setBusy(result.error.message);
+  };
+  onPick.village = () => renderDetail();
 
-  fill(selects.province, 'Pilih provinsi', listProvinces());
-  reset('regency', 'district', 'village');
+  combos.province.setItems(listProvinces());
   renderDetail();
 
   // 3. kode pos -> kecamatan

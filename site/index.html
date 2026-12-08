@@ -260,16 +260,16 @@
 
           <div class="card playground">
             <div class="pg-input">
-              <label for="region-prov">Jelajahi wilayah</label>
+              <label for="region-prov-input">Jelajahi wilayah</label>
               <p class="hint">
-                Provinsi sampai kecamatan sudah ada di bundel. Desa/kelurahan diunduh per provinsi
-                saat dibutuhkan.
+                Klik lalu ketik untuk mencari. Provinsi sampai kecamatan sudah ada di bundel;
+                desa/kelurahan diunduh per provinsi saat dibutuhkan.
               </p>
               <div class="selects">
-                <select id="region-prov" aria-label="Provinsi" disabled><option>Memuat…</option></select>
-                <select id="region-reg" aria-label="Kabupaten/kota" disabled><option>Pilih kab/kota</option></select>
-                <select id="region-dis" aria-label="Kecamatan" disabled><option>Pilih kecamatan</option></select>
-                <select id="region-vil" aria-label="Desa/kelurahan" disabled><option>Pilih desa/kelurahan</option></select>
+                <div class="combo" id="region-prov"></div>
+                <div class="combo" id="region-reg"></div>
+                <div class="combo" id="region-dis"></div>
+                <div class="combo" id="region-vil"></div>
               </div>
 
               <label for="region-postal" class="gap-top">Cari dari kode pos</label>

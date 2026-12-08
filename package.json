@@ -60,6 +60,16 @@
         "default": "./dist/phone/index.cjs"
       }
     },
+    "./npwp": {
+      "import": {
+        "types": "./dist/npwp/index.d.ts",
+        "default": "./dist/npwp/index.js"
+      },
+      "require": {
+        "types": "./dist/npwp/index.d.cts",
+        "default": "./dist/npwp/index.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

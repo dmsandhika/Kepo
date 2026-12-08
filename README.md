@@ -12,12 +12,12 @@
 Library TypeScript untuk validasi, parsing, dan format data khas Indonesia. Bisa dipakai langsung di form dan API.
 
 - **Hasil validasi yang informatif.** Bukan cuma `true`/`false`: kamu dapat kode error dan pesan (Indonesia atau Inggris), atau data hasil bongkar kalau valid.
-- **Modular per subpath.** Impor yang dibutuhkan saja (`@dmsandhika/kepo/nik`, `@dmsandhika/kepo/phone`), bundle tetap kecil dan bisa di-tree-shake.
+- **Modular per subpath.** Impor yang dibutuhkan saja (`@dmsandhika/kepo/nik`, `/phone`, `/npwp`), bundle tetap kecil dan bisa di-tree-shake.
 - **Offline, tanpa dependency runtime.**
 - **ESM + CJS + type declarations**, Node 22 ke atas.
 - **Dipublish dengan provenance.** Rilis sejak `0.1.1` dibangun dan ditandatangani oleh GitHub Actions, jadi isi paket di npm bisa ditelusuri ke commit di repo ini. Lihat bagian Provenance di [halaman npm](https://www.npmjs.com/package/@dmsandhika/kepo).
 
-> **Status: 0.x.** Modul `nik` dan `phone` sudah tersedia. Modul lain menyusul sesuai [roadmap](#roadmap). Selama 0.x, API boleh berubah dan setiap perubahan dicatat di [CHANGELOG](./CHANGELOG.md).
+> **Status: 0.x.** Modul `nik`, `phone`, dan `npwp` sudah tersedia. Modul lain menyusul sesuai [roadmap](#roadmap). Selama 0.x, API boleh berubah dan setiap perubahan dicatat di [CHANGELOG](./CHANGELOG.md).
 
 ## Instalasi
 
@@ -181,9 +181,58 @@ Opsi: `locale` (`'id'` atau `'en'`) untuk bahasa pesan error, dan `style` untuk 
 - Hanya nomor seluler. Nomor telepon rumah dan nomor khusus (layanan 1xx, 0800) ditolak sebagai `INVALID_PREFIX`.
 - Awalan `+620812…` (angka 0 ikut tertulis setelah +62) ditolak, bukan diperbaiki otomatis.
 
+## API `@dmsandhika/kepo/npwp`
+
+```ts
+import { validateNpwp, formatNpwp, toNpwp16 } from '@dmsandhika/kepo/npwp';
+
+validateNpwp('01.312.166.0-091.000');
+// { ok: true, value: { kind: 'legacy', npwp15: '013121660091000', npwp16: '0013121660091000',
+//   entityType: '01', registration: '312166', checkDigit: '0', kppCode: '091',
+//   branchCode: '000', isBranch: false } }
+
+toNpwp16('013121660091000'); // { ok: true, value: '0013121660091000' }
+formatNpwp('0013121660091000'); // { ok: true, value: '01.312.166.0-091.000' }
+formatNpwp('013121660091000', { style: 'plain' }); // '0013121660091000'
+
+// 16 digit yang tidak berawalan 0 dibaca sebagai NIK (NPWP orang pribadi penduduk)
+validateNpwp('3204110609970001');
+// { ok: true, value: { kind: 'nik', npwp16: '3204110609970001', nik: { …NikInfo } } }
+```
+
+| Fungsi                       | Keterangan                                                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `validateNpwp(input, opts?)` | Validasi struktural NPWP 15 atau 16 digit (boleh berpemisah) dan kembalikan `Result<NpwpInfo>`.                 |
+| `toNpwp16(input, opts?)`     | Ke 16 digit: 15 digit mendapat `0` di depan, 16 digit dikembalikan apa adanya.                                  |
+| `formatNpwp(input, opts?)`   | Format tampilan. `style`: `'dotted'` (default, `XX.XXX.XXX.X-XXX.XXX`) atau `'plain'` (16 digit tanpa pemisah). |
+
+Opsi: `locale` (`'id'` atau `'en'`), `checkDigit` (default `false`), dan `now` (acuan tanggal untuk NIK).
+
+`NpwpInfo` berbentuk salah satu dari:
+
+- `kind: 'legacy'`: badan, instansi pemerintah, atau OP bukan penduduk. Berisi `npwp15`, `npwp16`, `entityType` (2 digit), `registration` (6 digit), `checkDigit`, `kppCode` (3 digit), `branchCode` (3 digit; `000` pusat atau tunggal), dan `isBranch`.
+- `kind: 'nik'`: OP penduduk. Berisi `npwp16` dan `nik` (`NikInfo`, hasil `validateNik`).
+
+| Kode                             | Muncul ketika                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------- |
+| `INVALID_TYPE`                   | Input bukan string                                                              |
+| `INVALID_LENGTH`                 | Bukan 15 atau 16 digit                                                          |
+| `INVALID_FORMAT`                 | Mengandung karakter selain angka dan pemisah (titik, strip, spasi)              |
+| `INVALID_CHECKSUM`               | Hanya dengan `checkDigit: true`: digit pengaman NPWP bentuk lama tidak cocok    |
+| `INVALID_DATE`, `UNKNOWN_REGION` | 16 digit non-0 dibaca sebagai NIK, dan NIK-nya tidak sah (lihat kode error NIK) |
+
+### Catatan penting untuk `npwp`
+
+- **Aturan konversi dari DJP** (PMK 112/2022): sejak 14 Juli 2022, OP penduduk memakai NIK sebagai NPWP; badan, instansi pemerintah, dan OP bukan penduduk memakai NPWP 16 digit, yaitu `0` + NPWP 15 digit lama. Karena NIK tidak pernah berawalan `0`, 16 digit berawalan `0` dibaca sebagai bentuk lama dan sisanya sebagai NIK.
+- **NPWP OP penduduk = NIK**, jadi tidak bisa dibedakan dari NIK biasa. Tidak ada konversi dari NPWP 15 digit ke NIK; itu lewat pemadanan di DJP, bukan rumus.
+- **Digit pengaman tidak diperiksa secara default.** Algoritmanya (Luhn atas 9 digit pertama) berasal dari implementasi komunitas, bukan dokumen DJP, dan belum bisa diuji terhadap nomor nyata. Aktifkan dengan `checkDigit: true` kalau kamu mau pemeriksaan lebih ketat dan siap menerima risiko menolak nomor lama yang sah.
+- Format baku NPWP 16 digit menurut DJP tidak memakai titik atau strip; bentuk bertitik hanya untuk NPWP 15 digit lama.
+- Belum mencakup NITKU (identitas tempat usaha pengganti NPWP cabang, 22 digit).
+- Tidak memverifikasi ke DJP: NPWP yang lolos belum tentu terdaftar.
+
 ## Batasan
 
-Validasi di sini bersifat **struktural**: panjang, format, tanggal, dan kode wilayah. Library ini **tidak** memverifikasi ke Dukcapil, DJP, operator seluler, atau bank. NIK atau nomor HP yang lolos validasi belum tentu terdaftar atas nama siapa pun.
+Validasi di sini bersifat **struktural**: panjang, format, tanggal, dan kode wilayah. Library ini **tidak** memverifikasi ke Dukcapil, DJP, operator seluler, atau bank. NIK, NPWP, atau nomor HP yang lolos validasi belum tentu terdaftar atas nama siapa pun.
 
 Di luar cakupan: pemanggilan API pemerintah atau bank, scraping, dan generator data palsu untuk produksi.
 
@@ -193,7 +242,7 @@ Di luar cakupan: pemanggilan API pemerintah atau bank, scraping, dan generator d
 | ----------------- | ----------------------------------------------------------- | -------------- |
 | `nik`             | `validateNik`, `parseNik`, `maskNik`                        | 0.1 (tersedia) |
 | `phone`           | normalisasi 08xx ↔ +628xx, deteksi operator, format         | 0.2 (tersedia) |
-| `npwp`            | validasi NPWP 15 dan 16 digit, format, konversi ke 16 digit | 0.3            |
+| `npwp`            | validasi NPWP 15 dan 16 digit, format, konversi ke 16 digit | 0.3 (tersedia) |
 | `currency`        | format dan parse Rupiah, terbilang, singkatan (1,2 jt)      | 0.4            |
 | `zod`, `valibot`  | adapter schema (`z.nik()`, `z.npwp()`, `z.phoneId()`)       | 0.5            |
 | `region`          | lookup provinsi sampai kelurahan                            | 0.7            |

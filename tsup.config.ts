@@ -5,6 +5,7 @@ export default defineConfig({
     index: 'src/index.ts',
     'nik/index': 'src/nik/index.ts',
     'phone/index': 'src/phone/index.ts',
+    'npwp/index': 'src/npwp/index.ts',
   },
   format: ['esm', 'cjs'],
   dts: true,

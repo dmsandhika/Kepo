@@ -70,6 +70,16 @@
         "default": "./dist/npwp/index.cjs"
       }
     },
+    "./currency": {
+      "import": {
+        "types": "./dist/currency/index.d.ts",
+        "default": "./dist/currency/index.js"
+      },
+      "require": {
+        "types": "./dist/currency/index.d.cts",
+        "default": "./dist/currency/index.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

@@ -1,9 +1,9 @@
 // Demo memakai paket asli dari npm lewat CDN (versi dipin).
-const LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.6.0/nik';
-const PHONE_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.6.0/phone';
-const NPWP_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.6.0/npwp';
-const CURRENCY_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.6.0/currency';
-const REGION_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.6.0/region';
+const LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.7.0/nik';
+const PHONE_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.7.0/phone';
+const NPWP_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.7.0/npwp';
+const CURRENCY_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.7.0/currency';
+const REGION_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.7.0/region';
 
 const SAMPLES = [
   ['Laki-laki', '3204110609970001'],
@@ -149,13 +149,13 @@ async function setupPlayground() {
     return;
   }
 
-  const { parseNik, maskNik } = lib;
+  const { validateNik, maskNik } = lib;
   let region = null;
 
   const render = () => {
     const locale = document.querySelector('input[name="locale"]:checked').value;
     const raw = input.value;
-    const result = parseNik(raw, { locale });
+    const result = validateNik(raw, { locale });
     const nodes = [];
 
     if (result.ok) {
@@ -434,9 +434,8 @@ async function setupRupiahPlayground() {
 
     if (parsed.ok) {
       const n = parsed.value;
-      const decimals = Number.isInteger(n) ? 0 : 2;
       const opts = { locale, space: space.checked };
-      const formatted = formatRupiah(n, { ...opts, decimals });
+      const formatted = formatRupiah(n, opts);
       const short = abbreviateRupiah(n, opts);
       const words = terbilang(n, { locale, rupiah: true });
       rawResults.formatRupiah = formatted;

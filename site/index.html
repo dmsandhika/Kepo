@@ -113,7 +113,7 @@
               aria-describedby="nik-hint"
             />
             <p id="nik-hint" class="hint">
-              Spasi, titik, dan strip diabaikan (<code>parseNik</code>). Contoh data fiktif:
+              Spasi, titik, dan strip diabaikan (<code>validateNik</code>). Contoh data fiktif:
             </p>
             <div class="samples" id="samples"></div>
 
@@ -345,7 +345,8 @@
           <h2 id="usage-title">Pemakaian</h2>
           <p>
             Semua fungsi mengembalikan <code>Result</code>: periksa <code>r.ok</code>, lalu pakai
-            <code>r.value</code> atau <code>r.error</code>. Pilih modul:
+            <code>r.value</code> atau <code>r.error</code>. Pakai <code>error.code</code> untuk
+            logika program; teks <code>error.message</code> boleh berubah. Pilih modul:
           </p>
         </div>
         <div class="tabs" role="tablist" aria-label="Pilih modul untuk contoh pemakaian">
@@ -376,13 +377,9 @@ if (r.ok) {
             </figure>
             <figure>
               <figcaption><span>Input berformat, penyamaran, bahasa</span></figcaption>
-              <pre><code>import {
-  validateNik,
-  parseNik,
-  maskNik,
-} from '@dmsandhika/kepo/nik';
+              <pre><code>import { validateNik, maskNik } from '@dmsandhika/kepo/nik';
 
-parseNik('3204 1106 0997 0001'); // ok: true
+validateNik('3204 1106 0997 0001'); // ok: true (pemisah diabaikan)
 
 maskNik('3204110609970001');
 // '3204********0001'
@@ -472,6 +469,9 @@ formatNpwp('0013121660091000');
 formatRupiah(1250000);
 // ok: 'Rp1.250.000'
 
+formatRupiah(1250000.5);
+// ok: 'Rp1.250.000,50' (tidak dibulatkan)
+
 parseRupiah('Rp1.250.000,-'); // ok: 1250000
 parseRupiah('1,2 jt');        // ok: 1200000</code></pre>
             </figure>
@@ -519,7 +519,7 @@ await listVillages('320411');
 //        name: 'Sangkanhurip', … }, …]
 
 // code = value &lt;option&gt;, name = labelnya.
-// Kode tak dikenal: ok: null, bukan error</code></pre>
+// Kode induk tak dikenal: ok: [] (bukan error)</code></pre>
             </figure>
             <figure>
               <figcaption><span>NIK ke kecamatan</span></figcaption>
@@ -594,7 +594,7 @@ const Form = v.object({
         </div>
         <ul class="mods">
           <li class="done">
-            <code>nik</code><span>validateNik, parseNik, maskNik</span
+            <code>nik</code><span>validateNik, maskNik</span
             ><b class="chip chip-ok">Tersedia 0.1</b>
           </li>
           <li class="done">

@@ -1,5 +1,11 @@
 # @dmsandhika/kepo
 
+## 0.2.0
+
+### Minor Changes
+
+- [#15](https://github.com/dmsandhika/Kepo/pull/15) [`0c58da1`](https://github.com/dmsandhika/Kepo/commit/0c58da1437df3b8b3191ed81e7311ea450a47285) Thanks [@dmsandhika](https://github.com/dmsandhika)! - Tambah modul `phone` (`@dmsandhika/kepo/phone`): `normalizePhone` (0812 / 62812 / +62812 / 0062812 ke bentuk nasional dan E.164), `detectOperator` (best-effort: Telkomsel, Indosat Ooredoo Hutchison, XLSmart, dengan merek opsional; `null` untuk prefix yang belum dikenal), dan `formatPhone` (gaya `national`, `international`, `e164`).
+
 ## 0.1.1
 
 ### Patch Changes

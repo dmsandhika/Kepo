@@ -5,19 +5,29 @@ import type { CurrencyErrorCode } from './messages.js';
 import { CURRENCY_MESSAGES } from './messages.js';
 import type { AbbreviateRupiahOptions, FormatRupiahOptions } from './types.js';
 
+/** Digit desimal yang perlu supaya number tidak dibulatkan (minimal 2, maksimal 10). */
+function autoDecimals(amount: unknown): number {
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || Number.isInteger(amount)) return 0;
+  const digits = Math.abs(amount).toFixed(10).split('.')[1] ?? '';
+  return Math.max(2, digits.replace(/0+$/, '').length);
+}
+
 const prefix = (symbol: boolean, space: boolean) => (symbol ? `Rp${space ? ' ' : ''}` : '');
 
 /**
  * Format jumlah ke Rupiah gaya Indonesia: `Rp1.250.000`, titik untuk ribuan dan koma untuk
- * desimal. Mendukung number (sampai 2^53 - 1) dan bigint. Dibulatkan ke `decimals` digit
- * (default 0).
+ * desimal. Mendukung number (sampai 2^53 - 1) dan bigint. Default `decimals: 'auto'` tidak
+ * membulatkan; sebut `decimals` angka untuk membulatkan ke sebanyak itu digit.
  */
 export function formatRupiah(
   amount: unknown,
   options: FormatRupiahOptions = {},
 ): Result<string, CurrencyErrorCode> {
   const { locale = 'id', symbol = true, space = false } = options;
-  const decimals = clamp(options.decimals, 0, 10, 0);
+  const decimals =
+    options.decimals === undefined || options.decimals === 'auto'
+      ? autoDecimals(amount)
+      : clamp(options.decimals, 0, 10, 0);
 
   const parsed = toAmount(amount, locale, decimals);
   if (!parsed.ok) return parsed;

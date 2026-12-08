@@ -1,6 +1,13 @@
 import type { Locale } from '../core/index.js';
 
-export type OperatorId = 'telkomsel' | 'indosat' | 'xlsmart';
+/** Operator yang saat ini dikenal. Dipakai internal untuk data prefix. */
+export type KnownOperatorId = 'telkomsel' | 'indosat' | 'xlsmart';
+
+/**
+ * Id operator. Daftar ini boleh bertambah (operator baru atau penggabungan) di rilis minor,
+ * jadi `switch` perlu cabang `default`. Autocomplete editor tetap menyarankan nilai yang dikenal.
+ */
+export type OperatorId = KnownOperatorId | (string & {});
 
 export interface PhoneInfo {
   /** Format E.164, mis. `+6281234567890`. */

@@ -25,12 +25,31 @@ describe('formatRupiah', () => {
     expect(value(formatRupiah(-5000, { space: true }))).toBe('-Rp 5.000');
   });
 
-  it('desimal: dibulatkan ke jumlah digit yang diminta', () => {
+  it('desimal: dibulatkan hanya kalau jumlah digit disebut angka', () => {
     expect(value(formatRupiah(1250000.5, { decimals: 2 }))).toBe('Rp1.250.000,50');
-    expect(value(formatRupiah(1250000.5))).toBe('Rp1.250.001');
-    expect(value(formatRupiah(0.4))).toBe('Rp0');
-    expect(value(formatRupiah(-0.4))).toBe('Rp0');
+    expect(value(formatRupiah(1250000.5, { decimals: 0 }))).toBe('Rp1.250.001');
+    expect(value(formatRupiah(0.4, { decimals: 0 }))).toBe('Rp0');
+    expect(value(formatRupiah(-0.4, { decimals: 0 }))).toBe('Rp0');
     expect(value(formatRupiah(7, { decimals: 2 }))).toBe('Rp7,00');
+  });
+
+  it("default 'auto': bulat tanpa desimal, selain itu seperlunya (minimal 2 digit)", () => {
+    expect(value(formatRupiah(1250000))).toBe('Rp1.250.000');
+    expect(value(formatRupiah(5n))).toBe('Rp5');
+    expect(value(formatRupiah(1250000.5))).toBe('Rp1.250.000,50');
+    expect(value(formatRupiah(0.4))).toBe('Rp0,40');
+    expect(value(formatRupiah(-0.4))).toBe('-Rp0,40');
+    expect(value(formatRupiah(0.125))).toBe('Rp0,125');
+    expect(value(formatRupiah(1e-7))).toBe('Rp0,0000001');
+    // sisa biner floating point tidak ikut: 0,1 + 0,2 = 0,30000000000000004
+    expect(value(formatRupiah(0.1 + 0.2))).toBe('Rp0,30');
+    expect(value(formatRupiah(1250000.5, { decimals: 'auto' }))).toBe('Rp1.250.000,50');
+  });
+
+  it('round-trip dengan parseRupiah tidak kehilangan desimal secara default', () => {
+    for (const text of ['Rp1.250.000,50', 'Rp0,40', 'Rp12,345']) {
+      expect(value(formatRupiah(value(parseRupiah(text))))).toBe(text);
+    }
   });
 
   it('decimals dibatasi 0 sampai 10', () => {

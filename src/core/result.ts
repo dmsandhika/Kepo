@@ -8,7 +8,12 @@ export type ErrorCode =
   | (string & {});
 
 export interface KepoError<C extends string = ErrorCode> {
+  /** Kode error. Ini yang stabil: bisa dipakai untuk `switch` dan dijamin tidak berubah di 1.x. */
   code: C;
+  /**
+   * Pesan untuk dibaca manusia (sesuai `locale`). Teksnya **tidak** dijamin stabil dan boleh
+   * diperbaiki di rilis minor; jangan dibandingkan sebagai string, pakai `code`.
+   */
   message: string;
 }
 

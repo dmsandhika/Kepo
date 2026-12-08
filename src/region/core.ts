@@ -90,7 +90,13 @@ export function normalizeCode(
   return ok(code);
 }
 
-/** Semua provinsi, urut menurut kode. */
+/** Dipakai bersama untuk hasil kosong, supaya tidak membuat array baru tiap panggilan. */
+export const NONE: readonly never[] = Object.freeze([]);
+
+/**
+ * Semua provinsi, urut menurut kode. Mengembalikan array langsung (bukan `Result`) karena tidak
+ * punya input yang bisa salah, jadi tidak ada yang perlu dilaporkan sebagai error.
+ */
 export function listProvinces(): readonly Province[] {
   return index().provinces;
 }
@@ -122,24 +128,24 @@ export function getDistrict(
   return ok(index().districtByCode.get(normalized.value) ?? null);
 }
 
-/** Kab/kota dalam satu provinsi, atau `null` kalau kode provinsi tidak dikenal. */
+/** Kab/kota dalam satu provinsi. Daftar kosong kalau kode provinsi tidak dikenal. */
 export function listRegencies(
   provinceCode: unknown,
   options: RegionOptions = {},
-): Result<readonly Regency[] | null, RegionErrorCode> {
+): Result<readonly Regency[], RegionErrorCode> {
   const normalized = normalizeCode(provinceCode, 2, options);
   if (!normalized.ok) return normalized;
-  return ok(index().regenciesByProvince.get(normalized.value) ?? null);
+  return ok(index().regenciesByProvince.get(normalized.value) ?? NONE);
 }
 
-/** Kecamatan dalam satu kab/kota, atau `null` kalau kode kab/kota tidak dikenal. */
+/** Kecamatan dalam satu kab/kota. Daftar kosong kalau kode kab/kota tidak dikenal. */
 export function listDistricts(
   regencyCode: unknown,
   options: RegionOptions = {},
-): Result<readonly District[] | null, RegionErrorCode> {
+): Result<readonly District[], RegionErrorCode> {
   const normalized = normalizeCode(regencyCode, 4, options);
   if (!normalized.ok) return normalized;
-  return ok(index().districtsByRegency.get(normalized.value) ?? null);
+  return ok(index().districtsByRegency.get(normalized.value) ?? NONE);
 }
 
 /** Jalur lengkap untuk satu kode kecamatan 6 digit (dipakai internal). */

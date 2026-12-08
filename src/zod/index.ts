@@ -4,7 +4,7 @@ import { stringTypeMessage } from '../core/string-message.js';
 import type { CurrencyOptions } from '../currency/index.js';
 import { parseRupiah } from '../currency/index.js';
 import type { NikOptions } from '../nik/index.js';
-import { parseNik } from '../nik/index.js';
+import { validateNik } from '../nik/index.js';
 import type { FormatNpwpOptions } from '../npwp/index.js';
 import { formatNpwp } from '../npwp/index.js';
 import type { FormatPhoneOptions } from '../phone/index.js';
@@ -33,7 +33,7 @@ const text = (locale?: Locale) => z.string({ error: stringTypeMessage(locale) })
 /** NIK: string 16 digit (spasi, titik, dan strip diabaikan). Hasilnya NIK tanpa pemisah. */
 export function nik(options: NikOptions = {}) {
   return text(options.locale).transform((value, ctx) => {
-    const r = parseNik(value, options);
+    const r = validateNik(value, options);
     return run(r.ok ? { ok: true as const, value: r.value.nik } : r, value, ctx);
   });
 }

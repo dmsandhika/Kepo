@@ -16,11 +16,11 @@ import {
 const districts = listProvinces()
   .flatMap((p) => {
     const regencies = listRegencies(p.code);
-    return regencies.ok ? (regencies.value ?? []) : [];
+    return regencies.ok ? regencies.value : [];
   })
   .flatMap((r) => {
     const found = listDistricts(r.code);
-    return found.ok ? (found.value ?? []) : [];
+    return found.ok ? found.value : [];
   });
 
 const digits = (n: number) =>

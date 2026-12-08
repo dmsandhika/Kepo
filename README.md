@@ -32,7 +32,7 @@ bun add @dmsandhika/kepo
 ## Mulai cepat
 
 ```ts
-import { validateNik, parseNik, maskNik } from '@dmsandhika/kepo/nik';
+import { validateNik, maskNik } from '@dmsandhika/kepo/nik';
 
 const result = validateNik('3204110609970001');
 
@@ -51,20 +51,28 @@ if (result.ok) {
   result.error; // { code: 'INVALID_LENGTH', message: 'NIK harus 16 digit, tetapi diterima 4 karakter.' }
 }
 
-// NIK dengan pemisah juga diterima oleh parseNik
-parseNik('3204 1106 0997 0001');
+// NIK dengan pemisah (spasi, titik, strip) juga diterima
+validateNik('3204 1106 0997 0001');
 
 // Samarkan untuk ditampilkan atau di-log
 maskNik('3204110609970001'); // '3204********0001'
 ```
 
-Semua fungsi `validate*` dan `parse*` mengembalikan `Result<T>`, jadi tidak ada `throw` untuk input yang salah:
+Semua fungsi validasi dan parsing mengembalikan `Result<T>`, jadi tidak ada `throw` untuk input yang salah:
 
 ```ts
 type Result<T, C extends string = string> =
   | { ok: true; value: T }
   | { ok: false; error: { code: C; message: string } };
 ```
+
+> **Yang stabil adalah `error.code`.** Gunakan kode untuk logika program (`switch`, pemetaan ke pesan sendiri). Teks `error.message` ditujukan untuk dibaca manusia dan boleh diperbaiki di rilis minor, jadi jangan membandingkannya sebagai string.
+
+Semua fungsi menerima input bertipe apa pun dan tidak pernah melempar; input yang bukan string mendapat `INVALID_TYPE`. Konvensi lain yang berlaku di semua modul:
+
+- **Tidak ketemu bukan error.** Pencarian yang berbentuk benar tapi tidak ada hasilnya (`detectOperator`, `get*`, `lookupNik`) mengembalikan `ok: true` dengan `null`; daftar (`list*`, `findByPostalCode`) mengembalikan array kosong. Error hanya untuk input yang salah bentuk.
+- **Input berpemisah diterima.** NIK, NPWP, dan nomor HP boleh memakai spasi, titik, atau strip; hasilnya selalu bentuk polos.
+- **`locale`** (`'id'` default, atau `'en'`) hanya mengubah bahasa pesan, tidak pernah `code`.
 
 Parameter kedua mempersempit kode error per modul. Untuk NIK tipenya `NikErrorCode`, jadi `switch` bisa diperiksa kelengkapannya oleh TypeScript:
 
@@ -87,11 +95,11 @@ if (!r.ok) {
 
 ## API `@dmsandhika/kepo/nik`
 
-| Fungsi                         | Keterangan                                                                          |
-| ------------------------------ | ----------------------------------------------------------------------------------- |
-| `validateNik(input, options?)` | Validasi struktural NIK (tepat 16 digit) dan kembalikan `Result<NikInfo>`.          |
-| `parseNik(input, options?)`    | Sama seperti `validateNik`, tapi menerima NIK berformat (spasi, titik, atau strip). |
-| `maskNik(nik, options?)`       | Samarkan bagian tengah NIK. Tidak melakukan validasi.                               |
+| Fungsi                         | Keterangan                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------- |
+| `validateNik(input, options?)` | Validasi struktural NIK (16 digit, boleh berpemisah) dan kembalikan `Result<NikInfo>`. |
+| `parseNik(input, options?)`    | Alias `validateNik`, dipertahankan agar kode lama tetap jalan.                         |
+| `maskNik(nik, options?)`       | Samarkan bagian tengah NIK. Tidak melakukan validasi.                                  |
 
 ### `NikInfo`
 
@@ -107,7 +115,7 @@ if (!r.ok) {
 
 ### Opsi
 
-`validateNik` dan `parseNik`:
+`validateNik` (dan alias `parseNik`):
 
 | Opsi     | Default      | Keterangan                                                                                                        |
 | -------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
@@ -164,7 +172,7 @@ formatPhone('081234567890', { style: 'e164' }); // '+6281234567890'
 
 Opsi: `locale` (`'id'` atau `'en'`) untuk bahasa pesan error, dan `style` untuk `formatPhone`.
 
-`PhoneInfo`: `e164`, `national` (tanpa pemisah), `ndc` (3 digit setelah 0). `OperatorInfo`: `operator` (`'telkomsel' | 'indosat' | 'xlsmart'`), `operatorName`, dan `brand` (opsional: `Tri`, `Axis`, `Smartfren`).
+`PhoneInfo`: `e164`, `national` (tanpa pemisah), `ndc` (3 digit setelah 0). `OperatorInfo`: `operator` (saat ini `'telkomsel'`, `'indosat'`, atau `'xlsmart'`; daftar ini boleh bertambah di rilis minor, jadi `switch` perlu cabang `default`), `operatorName`, dan `brand` (opsional: `Tri`, `Axis`, `Smartfren`).
 
 | Kode             | Muncul ketika                                                                                   |
 | ---------------- | ----------------------------------------------------------------------------------------------- |
@@ -236,6 +244,8 @@ Opsi: `locale` (`'id'` atau `'en'`), `checkDigit` (default `false`), dan `now` (
 import { formatRupiah, parseRupiah, terbilang, abbreviateRupiah } from '@dmsandhika/kepo/currency';
 
 formatRupiah(1250000); // { ok: true, value: 'Rp1.250.000' }
+formatRupiah(1250000.5); // 'Rp1.250.000,50' (default 'auto': desimal tidak dibulatkan)
+formatRupiah(1250000.5, { decimals: 0 }); // 'Rp1.250.001' (membulatkan hanya kalau kamu minta)
 formatRupiah(1250000.5, { decimals: 2, space: true }); // 'Rp 1.250.000,50'
 formatRupiah(-5000, { symbol: false }); // '-5.000'
 
@@ -251,12 +261,12 @@ terbilang(12.5); // 'dua belas koma lima'
 terbilang(1500, { rupiah: true }); // 'seribu lima ratus rupiah'
 ```
 
-| Fungsi                            | Keterangan                                                                                                                               |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `formatRupiah(amount, opts?)`     | Format `number` atau `bigint` ke Rupiah gaya Indonesia. Opsi: `symbol` (`true`), `space` (`false`), `decimals` (0 sampai 10, default 0). |
-| `parseRupiah(text, opts?)`        | Baca teks Rupiah (termasuk satuan) ke `number`.                                                                                          |
-| `abbreviateRupiah(amount, opts?)` | Singkat dengan `rb`, `jt`, `M`, `T`. Opsi: `symbol`, `space`, `maxDecimals` (0 sampai 3, default 1).                                     |
-| `terbilang(amount, opts?)`        | Angka ke kata bahasa Indonesia. Opsi: `rupiah` (tambah kata "rupiah").                                                                   |
+| Fungsi                            | Keterangan                                                                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `formatRupiah(amount, opts?)`     | Format `number` atau `bigint` ke Rupiah gaya Indonesia. Opsi: `symbol` (`true`), `space` (`false`), `decimals` (0 sampai 10 atau `'auto'`, default `'auto'`). |
+| `parseRupiah(text, opts?)`        | Baca teks Rupiah (termasuk satuan) ke `number`.                                                                                                               |
+| `abbreviateRupiah(amount, opts?)` | Singkat dengan `rb`, `jt`, `M`, `T`. Opsi: `symbol`, `space`, `maxDecimals` (0 sampai 3, default 1).                                                          |
+| `terbilang(amount, opts?)`        | Angka ke kata bahasa Indonesia. Opsi: `rupiah` (tambah kata "rupiah").                                                                                        |
 
 Semuanya mengembalikan `Result<…, CurrencyErrorCode>` dan menerima opsi `locale` (`'id'` atau `'en'`) untuk bahasa pesan error.
 
@@ -271,7 +281,7 @@ Semuanya mengembalikan `Result<…, CurrencyErrorCode>` dan menerima opsi `local
 
 - **Format Indonesia saja.** Titik untuk ribuan (tepat 3 digit per kelompok), koma untuk desimal. `parseRupiah('1,250,000.50')` ditolak sebagai `INVALID_FORMAT`, bukan ditebak; `1,250` dibaca 1,25 (satu koma dua lima), bukan seribu dua ratus lima puluh.
 - **`parseRupiah` menerima** awalan `Rp`, `Rp.`, atau `IDR`, akhiran `,-`, tanda minus di depan angka atau setelah `Rp`, dan satuan `rb`/`ribu`, `jt`/`juta`, `M`/`miliar`/`milyar`, `T`/`triliun` (`M` berarti miliar, bukan juta). Satuan dihitung dengan aritmetika bilangan bulat, jadi `1,15 jt` tepat 1150000.
-- **`formatRupiah` tidak memakai `Intl`**, jadi hasilnya sama di semua runtime dan tidak tergantung data locale. Spasi default tidak ada (`Rp1.250.000`); `space: true` menambahkannya. Pembulatan desimal memakai `toFixed`, jadi bisa kena kuirk pecahan biner (mis. `1.005` dengan 2 desimal menjadi `1,00`). Untuk uang sungguhan, simpan dalam bilangan bulat (rupiah atau sen) atau `bigint`.
+- **`formatRupiah` tidak memakai `Intl`**, jadi hasilnya sama di semua runtime dan tidak tergantung data locale. Spasi default tidak ada (`Rp1.250.000`); `space: true` menambahkannya. Default `decimals: 'auto'` menampilkan desimal seperlunya (bilangan bulat tanpa desimal, selain itu minimal 2 digit sampai 10), jadi `parseRupiah` lalu `formatRupiah` tidak kehilangan sen. Kalau kamu menyebut `decimals` angka, pembulatan memakai `toFixed`, jadi bisa kena kuirk pecahan biner (mis. `1.005` dengan 2 desimal menjadi `1,00`). Untuk uang sungguhan, simpan dalam bilangan bulat (rupiah atau sen) atau `bigint`.
 - **`number` dibatasi sampai 2^53 - 1** (sekitar 9 kuadriliun) supaya tidak diam-diam kehilangan presisi. `formatRupiah` menerima `bigint` tanpa batas; `terbilang` sampai 999 triliun.
 - **`terbilang` membaca desimal digit per digit** (`0,05` menjadi "nol koma nol lima"), mengikuti kebiasaan, bukan "lima persen". Pembulatan singkatan memilih satuan setelah dibulatkan (999.960 menjadi `Rp1 jt`, bukan `Rp1.000 rb`).
 - Hanya Rupiah. Mata uang lain di luar cakupan.
@@ -294,7 +304,7 @@ import {
 
 // Level provinsi sampai kecamatan: sinkron, dibundel dengan modul (sekitar 49 KB brotli)
 getRegency('32.04'); // { ok: true, value: { code: '3204', name: 'Kabupaten Bandung', type: 'kabupaten', provinceCode: '32' } }
-listRegencies('32'); // { ok: true, value: [...] }, null kalau provinsinya tidak ada
+listRegencies('32'); // { ok: true, value: [...] }, daftar kosong kalau provinsinya tidak ada
 
 // NIK atau 6 digit pertamanya -> provinsi, kab/kota, kecamatan
 lookupNik('3204110609970001');
@@ -308,7 +318,7 @@ await findByPostalCode('40921'); // kecamatan yang memuat kode pos itu, lengkap 
 
 | Fungsi                                                       | Keterangan                                                                                                 |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `listProvinces()`                                            | Semua provinsi, urut kode. Sinkron, tanpa `Result`.                                                        |
+| `listProvinces()`                                            | Semua provinsi, urut kode. Langsung array (bukan `Result`) karena tidak punya input yang bisa salah.       |
 | `getProvince(code)`, `getRegency(code)`, `getDistrict(code)` | Satu wilayah berdasarkan kode 2, 4, atau 6 digit (titik dan spasi diabaikan).                              |
 | `listRegencies(provinceCode)`, `listDistricts(regencyCode)`  | Anak langsung dari satu wilayah.                                                                           |
 | `lookupNik(input)`                                           | Terima NIK 16 digit atau kode 6 digit. Hasilnya `{ province, regency, district }`, tiap level bisa `null`. |
@@ -326,7 +336,7 @@ Semua fungsi kecuali `listProvinces` mengembalikan `Result<…, RegionErrorCode>
 
 ### Catatan penting untuk `region`
 
-- **Kode yang rapi tapi tidak dikenal bukan error**, hasilnya `ok: true` dengan `null` (atau daftar kosong), seperti `detectOperator`. Error hanya untuk input yang salah bentuk.
+- **Kode yang rapi tapi tidak dikenal bukan error.** `get*` dan `lookupNik` mengembalikan `ok: true` dengan `null` (per level untuk `lookupNik`); `list*` dan `findByPostalCode` mengembalikan array kosong, jadi langsung aman dipakai untuk mengisi dropdown. Error hanya untuk input yang salah bentuk.
 - **`null` dari `lookupNik` tidak berarti NIK tidak sah.** Enam digit pertama NIK adalah kode wilayah _saat NIK pertama kali diterbitkan_ (PP 37/2007 Pasal 37). Setelah pemekaran atau pengodean ulang, kode lamanya hilang dari data terkini. Contoh: `9101` (Merauke sebelum pemekaran Papua 2022) tidak ada lagi; Merauke sekarang `9301`. Karena itu `validateNik` tidak menolak berdasarkan kab/kota atau kecamatan.
 - **Data adalah potret satu rilis.** Wilayah berubah (pemekaran, penggantian kode). Datanya dipin ke rilis tertentu dan diperbarui lewat rilis paket; tidak ada tabel alias kode lama ke kode baru.
 - **Kode pos adalah data upaya terbaik.** Sumbernya repositori komunitas yang asal datanya tidak didokumentasikan dan belum diverifikasi kelengkapannya. Jangan jadikan satu-satunya dasar keputusan (mis. ongkos kirim atau pengiriman dokumen resmi).
@@ -361,6 +371,7 @@ Valibot sama persis, tinggal ganti impor: `import { nik, npwp, phoneId, rupiah }
 | `phoneId(opts?)` | string `08…`, `62…`, `+62…`        | E.164 (`+6281234567890`); `style: 'national'` atau `'international'` untuk gaya lain | `locale`, `style`                      |
 | `rupiah(opts?)`  | string `Rp1.250.000`, `1,2 jt`     | `number`                                                                             | `locale`                               |
 
+- **Default adapter menghasilkan nilai untuk disimpan, fungsinya untuk ditampilkan.** `npwp()` default `style: 'plain'` (16 digit polos) sedangkan `formatNpwp` default `'dotted'`; `phoneId()` default `'e164'` sedangkan `formatPhone` default `'national'`. Sebut `style` eksplisit kalau ingin yang lain.
 - **Kode error kepo** (mis. `INVALID_LENGTH`) ada di `issue.params.kepoCode` pada zod dan `issue.expected` pada valibot (valibot tidak punya field kustom di issue). Input yang bukan string mendapat pesan `Harus berupa teks.` / `Must be a string.`.
 - **Versi:** zod **4** (`^4.0.0`) dan valibot **1** (`^1.0.0`). Keduanya `peerDependencies` opsional, jadi hanya perlu terpasang kalau kamu memakai adapternya. Pengguna zod 3 bisa memakai fungsi kepo biasa di `.refine()`: `z.string().refine((v) => validateNik(v).ok, 'NIK tidak valid')`.
 - **Tree-shaking:** tiap fungsi berdiri sendiri; mengimpor `nik` saja menambah sekitar 1,4 KB gzip (di luar zod/valibot).

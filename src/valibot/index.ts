@@ -4,7 +4,7 @@ import { stringTypeMessage } from '../core/string-message.js';
 import type { CurrencyOptions } from '../currency/index.js';
 import { parseRupiah } from '../currency/index.js';
 import type { NikOptions } from '../nik/index.js';
-import { parseNik } from '../nik/index.js';
+import { validateNik } from '../nik/index.js';
 import type { FormatNpwpOptions } from '../npwp/index.js';
 import { formatNpwp } from '../npwp/index.js';
 import type { FormatPhoneOptions } from '../phone/index.js';
@@ -32,7 +32,7 @@ function schema<T>(locale: Locale | undefined, fn: (input: string) => Result<T, 
 /** NIK: string 16 digit (spasi, titik, dan strip diabaikan). Hasilnya NIK tanpa pemisah. */
 export function nik(options: NikOptions = {}) {
   return schema(options.locale, (value) => {
-    const r = parseNik(value, options);
+    const r = validateNik(value, options);
     return r.ok ? { ok: true as const, value: r.value.nik } : r;
   });
 }

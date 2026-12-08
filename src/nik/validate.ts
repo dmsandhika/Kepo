@@ -8,14 +8,16 @@ import type { NikInfo, NikOptions } from './types.js';
 const pad = (n: number, width = 2) => String(n).padStart(width, '0');
 
 /**
- * Validasi struktural NIK (16 digit) dan ekstrak infonya.
- * Bukan verifikasi ke Dukcapil.
+ * Validasi struktural NIK (16 digit) dan ekstrak infonya. Spasi, titik, dan strip diabaikan
+ * (`3204 1106 0997 0001` sama dengan `3204110609970001`). Bukan verifikasi ke Dukcapil.
  */
 export function validateNik(
   input: unknown,
   options: NikOptions = {},
 ): Result<NikInfo, NikErrorCode> {
   const { locale = 'id', now = new Date() } = options;
+  const raw = input;
+  input = typeof raw === 'string' ? raw.replace(/[\s.-]/g, '') : raw;
   const fail = (code: NikErrorCode, text: Record<'id' | 'en', string>) => err(code, text[locale]);
 
   if (typeof input !== 'string') return fail('INVALID_TYPE', NIK_MESSAGES.type());

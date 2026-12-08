@@ -711,6 +711,13 @@ figcaption {
   color: var(--muted);
 }
 
+/* Tiga blok: yang pertama tinggi dan memanjang dua baris di layar lebar */
+@media (min-width: 761px) {
+  .tall-first figure:first-child {
+    grid-row: span 2;
+  }
+}
+
 /* Warna contoh kode */
 .c {
   color: var(--muted);

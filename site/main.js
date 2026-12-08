@@ -1,6 +1,7 @@
 // Demo memakai paket asli dari npm lewat CDN (versi dipin).
-const LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.2.0/nik';
-const PHONE_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.2.0/phone';
+const LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.3.0/nik';
+const PHONE_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.3.0/phone';
+const NPWP_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.3.0/npwp';
 
 // Hanya untuk demo: library mengembalikan kode wilayah, bukan nama.
 const PROVINCES = {
@@ -59,6 +60,15 @@ const PHONE_SAMPLES = [
   ['Prefix belum dikenal', '082012345678'],
   ['Bukan seluler', '021 5551234'],
   ['Terlalu pendek', '0812'],
+];
+
+const NPWP_SAMPLES = [
+  ['Badan (pusat)', '01.312.166.0-091.000'],
+  ['Cabang', '01.312.166.0-091.002'],
+  ['Format 16 digit', '0013121660091000'],
+  ['NIK sebagai NPWP', '3204110609970001'],
+  ['Digit pengaman salah', '01.312.166.1-091.000', true],
+  ['Terlalu pendek', '0131216600'],
 ];
 
 const MONTHS = [
@@ -286,7 +296,107 @@ async function setupPhonePlayground() {
   render();
 }
 
-// Tab NIK / Nomor HP
+// Playground NPWP
+async function setupNpwpPlayground() {
+  const input = $('#npwp');
+  const out = $('#npwp-out');
+  const samples = $('#npwp-samples');
+  const check = $('#npwp-check');
+
+  let lib;
+  try {
+    lib = await import(NPWP_LIB_URL);
+  } catch {
+    out.replaceChildren(
+      el('p', {
+        class: 'muted',
+        text: 'Library gagal dimuat dari CDN. Periksa koneksimu lalu muat ulang halaman.',
+      }),
+    );
+    return;
+  }
+
+  const { validateNpwp, toNpwp16, formatNpwp } = lib;
+
+  const render = () => {
+    const locale = document.querySelector('input[name="locale-npwp"]:checked').value;
+    const raw = input.value;
+    const opts = { locale, checkDigit: check.checked };
+    const npwp = validateNpwp(raw, opts);
+    const nodes = [];
+    const rawResults = { validateNpwp: npwp };
+
+    if (npwp.ok) {
+      const v = npwp.value;
+      const to16 = toNpwp16(raw, opts);
+      const dotted = formatNpwp(raw, { ...opts, style: 'dotted' });
+      rawResults.toNpwp16 = to16;
+      rawResults.formatNpwp = dotted;
+      nodes.push(el('span', { class: 'badge ok', text: 'Valid' }));
+      const rows =
+        v.kind === 'legacy'
+          ? [
+              ...field('Jenis', 'Bentuk lama', 'badan / instansi / OP bukan penduduk'),
+              ...field('15 digit', v.npwp15),
+              ...field('16 digit', v.npwp16),
+              ...field('Bertitik', dotted.value),
+              ...field('Jenis WP', v.entityType),
+              ...field('Registrasi', v.registration),
+              ...field(
+                'Digit pengaman',
+                v.checkDigit,
+                check.checked ? 'sudah diperiksa' : 'tidak diperiksa',
+              ),
+              ...field('Kode KPP', v.kppCode),
+              ...field('Status', v.isBranch ? 'Cabang' : 'Pusat / tunggal', v.branchCode),
+            ]
+          : [
+              ...field('Jenis', 'NIK sebagai NPWP', 'OP penduduk'),
+              ...field('16 digit', v.npwp16),
+              ...field('Tanggal lahir', formatDate(v.nik.birthDate), v.nik.birthDate),
+              ...field(
+                'Gender',
+                v.nik.gender === 'female' ? 'Perempuan' : 'Laki-laki',
+                v.nik.gender,
+              ),
+              ...field('Provinsi', v.nik.provinceCode, PROVINCES[v.nik.provinceCode]),
+            ];
+      nodes.push(el('dl', { class: 'fields' }, rows));
+    } else {
+      nodes.push(el('span', { class: 'badge bad', text: 'Tidak valid' }));
+      nodes.push(el('p', { class: 'err-code', text: npwp.error.code }));
+      nodes.push(el('p', { class: 'err-msg', text: npwp.error.message }));
+    }
+
+    nodes.push(
+      el('details', {}, [
+        el('summary', { text: 'Lihat Result mentah' }),
+        el('pre', { text: JSON.stringify(rawResults, null, 2) }),
+      ]),
+    );
+    out.replaceChildren(...nodes);
+  };
+
+  for (const [label, value, withCheck] of NPWP_SAMPLES) {
+    const button = el('button', { type: 'button', text: label });
+    button.addEventListener('click', () => {
+      input.value = value;
+      check.checked = Boolean(withCheck);
+      render();
+      input.focus();
+    });
+    samples.append(button);
+  }
+
+  input.addEventListener('input', render);
+  check.addEventListener('change', render);
+  for (const radio of document.querySelectorAll('input[name="locale-npwp"]')) {
+    radio.addEventListener('change', render);
+  }
+  render();
+}
+
+// Tab NIK / Nomor HP / NPWP
 function setupTabs() {
   const tabs = [...document.querySelectorAll('.tabs button')];
   for (const tab of tabs) {
@@ -304,3 +414,4 @@ setupInstall();
 setupTabs();
 setupPlayground();
 setupPhonePlayground();
+setupNpwpPlayground();

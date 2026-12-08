@@ -1,5 +1,11 @@
 # @dmsandhika/kepo
 
+## 0.3.0
+
+### Minor Changes
+
+- [#19](https://github.com/dmsandhika/Kepo/pull/19) [`13dc249`](https://github.com/dmsandhika/Kepo/commit/13dc2498150dd1edc8a6157ec0894f13fc155b77) Thanks [@dmsandhika](https://github.com/dmsandhika)! - Tambah modul `npwp` (`@dmsandhika/kepo/npwp`): `validateNpwp` (15 digit lama, `0` + 15 digit, dan 16 digit NIK; digit pengaman opsional lewat `checkDigit`), `toNpwp16` (tambah `0` di depan NPWP 15 digit sesuai PMK 112/2022), dan `formatNpwp` (gaya `dotted` dan `plain`).
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@dmsandhika/kepo",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Kepoin data Indonesia: validasi, parsing, dan format NIK, NPWP, nomor HP, Rupiah, dan kode wilayah, dengan adapter Zod/Valibot.",
   "keywords": [
     "indonesia",

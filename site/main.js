@@ -227,11 +227,19 @@ async function setupPhonePlayground() {
     const raw = input.value;
     const phone = normalizePhone(raw, { locale });
     const nodes = [];
+    // Hasil mentah dari tiap fungsi, supaya terlihat dari mana setiap bagian berasal.
+    const rawResults = { normalizePhone: phone };
 
     if (phone.ok) {
       const op = detectOperator(raw, { locale });
       const info = op.ok ? op.value : null;
       const style = (s) => formatPhone(raw, { style: s }).value;
+      rawResults.detectOperator = op;
+      rawResults.formatPhone = {
+        national: formatPhone(raw, { style: 'national' }),
+        international: formatPhone(raw, { style: 'international' }),
+        e164: formatPhone(raw, { style: 'e164' }),
+      };
       nodes.push(el('span', { class: 'badge ok', text: 'Valid' }));
       nodes.push(
         el('dl', { class: 'fields' }, [
@@ -255,7 +263,7 @@ async function setupPhonePlayground() {
     nodes.push(
       el('details', {}, [
         el('summary', { text: 'Lihat Result mentah' }),
-        el('pre', { text: JSON.stringify(phone, null, 2) }),
+        el('pre', { text: JSON.stringify(rawResults, null, 2) }),
       ]),
     );
     out.replaceChildren(...nodes);

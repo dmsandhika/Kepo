@@ -88,7 +88,7 @@ describe('validateNik (property-based)', () => {
     fc.assert(
       fc.property(
         digits(15),
-        fc.constantFrom('a', 'Z', '-', ' ', 'x', '#'),
+        fc.constantFrom('a', 'Z', 'x', '#', '_', '/'),
         fc.integer({ min: 0, max: 15 }),
         (d, bad, at) => {
           const s = d.slice(0, at) + bad + d.slice(at);

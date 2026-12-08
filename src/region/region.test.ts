@@ -47,7 +47,7 @@ describe('provinsi, kab/kota, kecamatan', () => {
     });
   });
 
-  it('kode yang rapi tapi tidak dikenal menghasilkan null, bukan error', () => {
+  it('get*: kode yang rapi tapi tidak dikenal menghasilkan null, bukan error', () => {
     expect(value(getProvince('99'))).toBeNull();
     expect(value(getRegency('9101'))).toBeNull(); // Merauke lama, sekarang 93.01
     expect(value(getRegency('9301'))).toMatchObject({ name: 'Kabupaten Merauke' });
@@ -55,13 +55,14 @@ describe('provinsi, kab/kota, kecamatan', () => {
   });
 
   it('daftar anak', () => {
-    const regencies = value(listRegencies('32')) ?? [];
+    const regencies = value(listRegencies('32'));
     expect(regencies.length).toBeGreaterThan(20);
     expect(regencies.every((r) => r.provinceCode === '32')).toBe(true);
-    const districts = value(listDistricts('3204')) ?? [];
+    const districts = value(listDistricts('3204'));
     expect(districts.map((d) => d.code)).toContain('320411');
-    expect(value(listRegencies('99'))).toBeNull();
-    expect(value(listDistricts('9999'))).toBeNull();
+    // induk tak dikenal: daftar kosong (bukan null, bukan error), siap dipakai untuk dropdown
+    expect(value(listRegencies('99'))).toEqual([]);
+    expect(value(listDistricts('9999'))).toEqual([]);
   });
 
   it('hasil tidak bisa diubah dari luar', () => {
@@ -79,9 +80,9 @@ describe('provinsi, kab/kota, kecamatan', () => {
     let regencies = 0;
     let districts = 0;
     for (const province of listProvinces()) {
-      for (const regency of value(listRegencies(province.code)) ?? []) {
+      for (const regency of value(listRegencies(province.code))) {
         regencies++;
-        for (const district of value(listDistricts(regency.code)) ?? []) {
+        for (const district of value(listDistricts(regency.code))) {
           districts++;
           expect(district.regencyCode).toBe(regency.code);
         }
@@ -163,17 +164,17 @@ describe('desa/kelurahan', () => {
   });
 
   it('listVillages memuat desa satu kecamatan', async () => {
-    const villages = value(await listVillages('320101')) ?? [];
+    const villages = value(await listVillages('320101'));
     expect(villages.length).toBeGreaterThan(5);
     expect(villages.every((v) => v.districtCode === '320101')).toBe(true);
     expect(villages.map((v) => v.name)).toContain('Pondok Rajeg');
   });
 
-  it('kode yang rapi tapi tidak dikenal menghasilkan null', async () => {
+  it('kode yang rapi tapi tidak dikenal: getVillage null, listVillages kosong', async () => {
     expect(value(await getVillage('9999999999'))).toBeNull();
     expect(value(await getVillage('3201019999'))).toBeNull();
-    expect(value(await listVillages('999999'))).toBeNull();
-    expect(value(await listVillages('910101'))).toBeNull(); // kecamatan lama tidak ada
+    expect(value(await listVillages('999999'))).toEqual([]);
+    expect(value(await listVillages('910101'))).toEqual([]); // kecamatan lama tidak ada
   });
 
   it('menolak kode yang salah bentuk', async () => {
@@ -188,9 +189,9 @@ describe('desa/kelurahan', () => {
     let total = 0;
     let withoutPostal = 0;
     for (const province of listProvinces()) {
-      for (const regency of value(listRegencies(province.code)) ?? []) {
-        for (const district of value(listDistricts(regency.code)) ?? []) {
-          for (const village of value(await listVillages(district.code)) ?? []) {
+      for (const regency of value(listRegencies(province.code))) {
+        for (const district of value(listDistricts(regency.code))) {
+          for (const village of value(await listVillages(district.code))) {
             total++;
             if (village.postalCode === null) withoutPostal++;
             else expect(village.postalCode).toMatch(/^\d{5}$/);

@@ -1,4 +1,4 @@
-import type { OperatorId } from './types.js';
+import type { KnownOperatorId } from './types.js';
 
 /**
  * Pembagian NDC seluler ke operator, dari sumber publik (Wikipedia dan situs agregator,
@@ -8,9 +8,9 @@ import type { OperatorId } from './types.js';
  * Tanggal verifikasi terakhir: 2026-12-08. Prefix di luar tabel bukan berarti tidak valid,
  * hanya belum dikenal.
  */
-type Entry = { operator: OperatorId; brand?: string };
+type Entry = { operator: KnownOperatorId; brand?: string };
 
-const group = (operator: OperatorId, ndcs: string[], brand?: string): Array<[string, Entry]> =>
+const group = (operator: KnownOperatorId, ndcs: string[], brand?: string): Array<[string, Entry]> =>
   ndcs.map((ndc) => [ndc, brand ? { operator, brand } : { operator }]);
 
 export const PREFIXES: ReadonlyMap<string, Entry> = new Map([
@@ -22,7 +22,7 @@ export const PREFIXES: ReadonlyMap<string, Entry> = new Map([
   ...group('xlsmart', ['881', '882', '883', '884', '885', '886', '887', '888', '889'], 'Smartfren'),
 ]);
 
-export const OPERATOR_NAMES: Record<OperatorId, string> = {
+export const OPERATOR_NAMES: Record<KnownOperatorId, string> = {
   telkomsel: 'Telkomsel',
   indosat: 'Indosat Ooredoo Hutchison',
   xlsmart: 'XLSmart',

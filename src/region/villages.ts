@@ -1,6 +1,6 @@
 import type { Result } from '../core/index.js';
 import { err, ok } from '../core/index.js';
-import { normalizeCode, pathOf } from './core.js';
+import { NONE, normalizeCode, pathOf } from './core.js';
 import { loadPostalIndex, VILLAGE_LOADERS } from './data/loaders.js';
 import type { RegionErrorCode } from './messages.js';
 import { REGION_MESSAGES } from './messages.js';
@@ -53,20 +53,20 @@ const loadFailed = (locale: 'id' | 'en') => err('LOAD_FAILED', REGION_MESSAGES.l
 
 /**
  * Desa/kelurahan dalam satu kecamatan (kode 6 digit). Data per provinsi dimuat malas saat
- * pertama dipakai. `null` kalau kode kecamatan tidak dikenal.
+ * pertama dipakai. Daftar kosong kalau kode kecamatan tidak dikenal.
  */
 export async function listVillages(
   districtCode: unknown,
   options: RegionOptions = {},
-): Promise<Result<readonly Village[] | null, RegionErrorCode>> {
+): Promise<Result<readonly Village[], RegionErrorCode>> {
   const normalized = normalizeCode(districtCode, 6, options);
   if (!normalized.ok) return normalized;
   const code = normalized.value;
   const pending = pathOf(code).district ? loadProvince(code.slice(0, 2)) : null;
-  if (!pending) return ok(null);
+  if (!pending) return ok(NONE);
   try {
     const data = await pending;
-    return ok(data.byDistrict.get(code) ?? null);
+    return ok(data.byDistrict.get(code) ?? NONE);
   } catch {
     return loadFailed(options.locale ?? 'id');
   }

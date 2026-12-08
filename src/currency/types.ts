@@ -10,8 +10,13 @@ export interface FormatRupiahOptions extends CurrencyOptions {
   symbol?: boolean;
   /** Beri spasi antara `Rp` dan angka (`Rp 1.250.000`). Default `false` (`Rp1.250.000`). */
   space?: boolean;
-  /** Jumlah angka di belakang koma (0 sampai 10). Default `0`. */
-  decimals?: number;
+  /**
+   * Jumlah angka di belakang koma (0 sampai 10), atau `'auto'` (default): bilangan bulat dan
+   * bigint tanpa desimal, selain itu seperlunya (minimal 2, maksimal 10) sehingga tidak ada
+   * pembulatan diam-diam: `1250000.5` menjadi `Rp1.250.000,50`. Angka dibulatkan hanya kalau
+   * kamu menyebut `decimals` angka.
+   */
+  decimals?: number | 'auto';
 }
 
 export interface AbbreviateRupiahOptions extends CurrencyOptions {

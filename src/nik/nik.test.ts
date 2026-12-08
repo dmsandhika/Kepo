@@ -131,11 +131,27 @@ describe('validateNik', () => {
   });
 });
 
-describe('parseNik', () => {
-  it('menerima NIK dengan spasi, titik, atau strip', () => {
+describe('NIK berpemisah', () => {
+  it('validateNik menerima spasi, titik, atau strip dan mengembalikan NIK polos', () => {
     for (const v of ['3204 1106 0997 0001', '3204.1106.0997.0001', '3204-1106-0997-0001']) {
-      const r = parseNik(v, { now: NOW });
+      const r = validateNik(v, { now: NOW });
       expect(r.ok && r.value.nik).toBe('3204110609970001');
+    }
+  });
+
+  it('panjang dihitung setelah pemisah dibuang', () => {
+    const r = validateNik('3204 1106', { locale: 'en' });
+    expect(!r.ok && [r.error.code, r.error.message]).toEqual([
+      'INVALID_LENGTH',
+      'NIK must be 16 digits, but received 8 characters.',
+    ]);
+  });
+});
+
+describe('parseNik (alias validateNik)', () => {
+  it('menghasilkan hasil yang sama dengan validateNik', () => {
+    for (const v of ['3204 1106 0997 0001', '3204110609970001', '3204', 'abc', 42]) {
+      expect(parseNik(v, { now: NOW })).toEqual(validateNik(v, { now: NOW }));
     }
   });
 

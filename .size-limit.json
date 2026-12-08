@@ -13,5 +13,19 @@
     "import": "*",
     "limit": "3 KB"
   },
+  {
+    "name": "@dmsandhika/kepo/zod",
+    "path": "dist/zod/index.js",
+    "import": "*",
+    "ignore": ["zod"],
+    "limit": "6 KB"
+  },
+  {
+    "name": "@dmsandhika/kepo/valibot",
+    "path": "dist/valibot/index.js",
+    "import": "*",
+    "ignore": ["valibot"],
+    "limit": "6 KB"
+  },
   { "name": "@dmsandhika/kepo (root)", "path": "dist/index.js", "import": "*", "limit": "3 KB" }
 ]

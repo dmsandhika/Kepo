@@ -17,7 +17,7 @@ Library TypeScript untuk validasi, parsing, dan format data khas Indonesia. Bisa
 - **ESM + CJS + type declarations**, Node 22 ke atas.
 - **Dipublish dengan provenance.** Rilis sejak `0.1.1` dibangun dan ditandatangani oleh GitHub Actions, jadi isi paket di npm bisa ditelusuri ke commit di repo ini. Lihat bagian Provenance di [halaman npm](https://www.npmjs.com/package/@dmsandhika/kepo).
 
-> **Status: 0.x.** Modul `nik`, `phone`, `npwp`, dan `currency` sudah tersedia. Modul lain menyusul sesuai [roadmap](#roadmap). Selama 0.x, API boleh berubah dan setiap perubahan dicatat di [CHANGELOG](./CHANGELOG.md).
+> **Status: 0.x.** Modul `nik`, `phone`, `npwp`, `currency`, serta adapter `zod` dan `valibot` sudah tersedia. Modul lain menyusul sesuai [roadmap](#roadmap). Selama 0.x, API boleh berubah dan setiap perubahan dicatat di [CHANGELOG](./CHANGELOG.md).
 
 ## Instalasi
 
@@ -276,6 +276,39 @@ Semuanya mengembalikan `Result<…, CurrencyErrorCode>` dan menerima opsi `local
 - **`terbilang` membaca desimal digit per digit** (`0,05` menjadi "nol koma nol lima"), mengikuti kebiasaan, bukan "lima persen". Pembulatan singkatan memilih satuan setelah dibulatkan (999.960 menjadi `Rp1 jt`, bukan `Rp1.000 rb`).
 - Hanya Rupiah. Mata uang lain di luar cakupan.
 
+## Adapter schema: `zod` dan `valibot`
+
+Pakai validator kepo langsung di schema form atau API. Pesan error dari kepo (Indonesia atau Inggris) ikut muncul, dan hasil parse sudah dinormalkan.
+
+```ts
+import { z } from 'zod';
+import { nik, npwp, phoneId, rupiah } from '@dmsandhika/kepo/zod';
+
+const Form = z.object({
+  nik: nik(), // '3204 1106 0997 0001' -> '3204110609970001'
+  npwp: npwp(), // '01.312.166.0-091.000' -> '0013121660091000'
+  hp: phoneId(), // '0812-3456-7890' -> '+6281234567890'
+  gaji: rupiah(), // 'Rp5.000.000' atau '5 jt' -> 5000000
+});
+
+Form.parse({ nik: '3204110609970001', npwp: '013121660091000', hp: '081234567890', gaji: '5 jt' });
+```
+
+Valibot sama persis, tinggal ganti impor: `import { nik, npwp, phoneId, rupiah } from '@dmsandhika/kepo/valibot'` dan bungkus dengan `v.object({ … })`.
+
+| Fungsi           | Menerima                           | Hasil                                                                                | Opsi                                   |
+| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------- |
+| `nik(opts?)`     | string, boleh berpemisah           | NIK 16 digit polos                                                                   | `locale`, `now`                        |
+| `npwp(opts?)`    | string 15 atau 16 digit (atau NIK) | 16 digit polos (`style: 'plain'`) atau bertitik (`style: 'dotted'`)                  | `locale`, `style`, `checkDigit`, `now` |
+| `phoneId(opts?)` | string `08…`, `62…`, `+62…`        | E.164 (`+6281234567890`); `style: 'national'` atau `'international'` untuk gaya lain | `locale`, `style`                      |
+| `rupiah(opts?)`  | string `Rp1.250.000`, `1,2 jt`     | `number`                                                                             | `locale`                               |
+
+- **Kode error kepo** (mis. `INVALID_LENGTH`) ada di `issue.params.kepoCode` pada zod dan `issue.expected` pada valibot (valibot tidak punya field kustom di issue). Input yang bukan string mendapat pesan `Harus berupa teks.` / `Must be a string.`.
+- **Versi:** zod **4** (`^4.0.0`) dan valibot **1** (`^1.0.0`). Keduanya `peerDependencies` opsional, jadi hanya perlu terpasang kalau kamu memakai adapternya. Pengguna zod 3 bisa memakai fungsi kepo biasa di `.refine()`: `z.string().refine((v) => validateNik(v).ok, 'NIK tidak valid')`.
+- **Tree-shaking:** tiap fungsi berdiri sendiri; mengimpor `nik` saja menambah sekitar 1,4 KB gzip (di luar zod/valibot).
+- **Opsional:** `npwp().or(z.literal(''))` (zod) atau `v.union([v.literal(''), npwp()])` (valibot). Lihat [`examples/react-hook-form`](./examples/react-hook-form) untuk contoh lengkap dengan React Hook Form dan `@hookform/resolvers`.
+- `rupiah()` hanya untuk input teks. Untuk nilai yang sudah berupa number pakai `z.number()` atau `v.number()`.
+
 ## Batasan
 
 Validasi di sini bersifat **struktural**: panjang, format, tanggal, dan kode wilayah. Library ini **tidak** memverifikasi ke Dukcapil, DJP, operator seluler, atau bank. NIK, NPWP, atau nomor HP yang lolos validasi belum tentu terdaftar atas nama siapa pun.
@@ -290,7 +323,7 @@ Di luar cakupan: pemanggilan API pemerintah atau bank, scraping, dan generator d
 | `phone`           | normalisasi 08xx ↔ +628xx, deteksi operator, format         | 0.2 (tersedia) |
 | `npwp`            | validasi NPWP 15 dan 16 digit, format, konversi ke 16 digit | 0.3 (tersedia) |
 | `currency`        | format dan parse Rupiah, terbilang, singkatan (1,2 jt)      | 0.4 (tersedia) |
-| `zod`, `valibot`  | adapter schema (`z.nik()`, `z.npwp()`, `z.phoneId()`)       | 0.5            |
+| `zod`, `valibot`  | adapter schema (`nik()`, `npwp()`, `phoneId()`, `rupiah()`) | 0.5 (tersedia) |
 | `region`          | lookup provinsi sampai kelurahan                            | 0.7            |
 | `postal`, `plate` | kode pos, plat nomor                                        | 1.x            |
 

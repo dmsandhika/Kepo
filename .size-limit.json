@@ -1,4 +1,10 @@
 [
   { "name": "@dmsandhika/kepo/nik", "path": "dist/nik/index.js", "import": "*", "limit": "2 KB" },
+  {
+    "name": "@dmsandhika/kepo/phone",
+    "path": "dist/phone/index.js",
+    "import": "*",
+    "limit": "2 KB"
+  },
   { "name": "@dmsandhika/kepo (root)", "path": "dist/index.js", "import": "*", "limit": "3 KB" }
 ]

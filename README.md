@@ -12,12 +12,12 @@
 Library TypeScript untuk validasi, parsing, dan format data khas Indonesia. Bisa dipakai langsung di form dan API.
 
 - **Hasil validasi yang informatif.** Bukan cuma `true`/`false`: kamu dapat kode error dan pesan (Indonesia atau Inggris), atau data hasil bongkar kalau valid.
-- **Modular per subpath.** Impor yang dibutuhkan saja (`@dmsandhika/kepo/nik`, `/phone`, `/npwp`, `/currency`), bundle tetap kecil dan bisa di-tree-shake.
+- **Modular per subpath.** Impor yang dibutuhkan saja (`@dmsandhika/kepo/nik`, `/phone`, `/npwp`, `/currency`, `/region`), bundle tetap kecil dan bisa di-tree-shake.
 - **Offline, tanpa dependency runtime.**
 - **ESM + CJS + type declarations**, Node 22 ke atas.
 - **Dipublish dengan provenance.** Rilis sejak `0.1.1` dibangun dan ditandatangani oleh GitHub Actions, jadi isi paket di npm bisa ditelusuri ke commit di repo ini. Lihat bagian Provenance di [halaman npm](https://www.npmjs.com/package/@dmsandhika/kepo).
 
-> **Status: 0.x.** Modul `nik`, `phone`, `npwp`, `currency`, serta adapter `zod` dan `valibot` sudah tersedia. Modul lain menyusul sesuai [roadmap](#roadmap). Selama 0.x, API boleh berubah dan setiap perubahan dicatat di [CHANGELOG](./CHANGELOG.md).
+> **Status: 0.x.** Modul `nik`, `phone`, `npwp`, `currency`, `region`, serta adapter `zod` dan `valibot` sudah tersedia. Modul lain menyusul sesuai [roadmap](#roadmap). Selama 0.x, API boleh berubah dan setiap perubahan dicatat di [CHANGELOG](./CHANGELOG.md).
 
 ## Instalasi
 
@@ -276,6 +276,64 @@ Semuanya mengembalikan `Result<…, CurrencyErrorCode>` dan menerima opsi `local
 - **`terbilang` membaca desimal digit per digit** (`0,05` menjadi "nol koma nol lima"), mengikuti kebiasaan, bukan "lima persen". Pembulatan singkatan memilih satuan setelah dibulatkan (999.960 menjadi `Rp1 jt`, bukan `Rp1.000 rb`).
 - Hanya Rupiah. Mata uang lain di luar cakupan.
 
+## API `@dmsandhika/kepo/region`
+
+Data wilayah administrasi Indonesia (38 provinsi, 514 kabupaten/kota, 7.285 kecamatan, 83.762 desa/kelurahan) menurut Kepmendagri 300.2.2-2138 Tahun 2025, lengkap dengan kode pos. Semuanya offline.
+
+```ts
+import {
+  lookupNik,
+  listProvinces,
+  listRegencies,
+  listDistricts,
+  getRegency,
+  listVillages,
+  getVillage,
+  findByPostalCode,
+} from '@dmsandhika/kepo/region';
+
+// Level provinsi sampai kecamatan: sinkron, dibundel dengan modul (sekitar 49 KB brotli)
+getRegency('32.04'); // { ok: true, value: { code: '3204', name: 'Kabupaten Bandung', type: 'kabupaten', provinceCode: '32' } }
+listRegencies('32'); // { ok: true, value: [...] }, null kalau provinsinya tidak ada
+
+// NIK atau 6 digit pertamanya -> provinsi, kab/kota, kecamatan
+lookupNik('3204110609970001');
+// { ok: true, value: { province: { code: '32', name: 'Jawa Barat' }, regency: {...}, district: { code: '320411', name: 'Katapang', ... } } }
+
+// Desa/kelurahan dan kode pos: async, dimuat per provinsi saat dibutuhkan
+await listVillages('320411'); // semua desa/kelurahan di kecamatan itu
+await getVillage('3204112001'); // { ok: true, value: { code, name, districtCode, regencyCode, provinceCode, postalCode } }
+await findByPostalCode('40921'); // kecamatan yang memuat kode pos itu, lengkap dengan kab/kota dan provinsi
+```
+
+| Fungsi                                                       | Keterangan                                                                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `listProvinces()`                                            | Semua provinsi, urut kode. Sinkron, tanpa `Result`.                                                        |
+| `getProvince(code)`, `getRegency(code)`, `getDistrict(code)` | Satu wilayah berdasarkan kode 2, 4, atau 6 digit (titik dan spasi diabaikan).                              |
+| `listRegencies(provinceCode)`, `listDistricts(regencyCode)`  | Anak langsung dari satu wilayah.                                                                           |
+| `lookupNik(input)`                                           | Terima NIK 16 digit atau kode 6 digit. Hasilnya `{ province, regency, district }`, tiap level bisa `null`. |
+| `listVillages(districtCode)`, `getVillage(code)`             | Desa/kelurahan (kode 10 digit). **Async**: data satu provinsi dimuat saat pertama dipakai, lalu di-cache.  |
+| `findByPostalCode(postalCode)`                               | Kecamatan yang memuat kode pos 5 digit (satu kode pos bisa melintasi beberapa kecamatan). **Async.**       |
+
+Semua fungsi kecuali `listProvinces` mengembalikan `Result<…, RegionErrorCode>` dan menerima opsi `locale` (`'id'` atau `'en'`) untuk bahasa pesan error.
+
+| Kode             | Muncul ketika                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| `INVALID_TYPE`   | Input bukan string                                                                     |
+| `INVALID_FORMAT` | Bukan angka, atau jumlah digit tidak sesuai levelnya (mis. `getRegency('32')`)         |
+| `INVALID_LENGTH` | Hanya `lookupNik`: bukan 6 atau 16 digit                                               |
+| `LOAD_FAILED`    | Hanya fungsi async: chunk data gagal dimuat (jaringan atau bundler). Boleh dicoba lagi |
+
+### Catatan penting untuk `region`
+
+- **Kode yang rapi tapi tidak dikenal bukan error**, hasilnya `ok: true` dengan `null` (atau daftar kosong), seperti `detectOperator`. Error hanya untuk input yang salah bentuk.
+- **`null` dari `lookupNik` tidak berarti NIK tidak sah.** Enam digit pertama NIK adalah kode wilayah _saat NIK pertama kali diterbitkan_ (PP 37/2007 Pasal 37). Setelah pemekaran atau pengodean ulang, kode lamanya hilang dari data terkini. Contoh: `9101` (Merauke sebelum pemekaran Papua 2022) tidak ada lagi; Merauke sekarang `9301`. Karena itu `validateNik` tidak menolak berdasarkan kab/kota atau kecamatan.
+- **Data adalah potret satu rilis.** Wilayah berubah (pemekaran, penggantian kode). Datanya dipin ke rilis tertentu dan diperbarui lewat rilis paket; tidak ada tabel alias kode lama ke kode baru.
+- **Kode pos adalah data upaya terbaik.** Sumbernya repositori komunitas yang asal datanya tidak didokumentasikan dan belum diverifikasi kelengkapannya. Jangan jadikan satu-satunya dasar keputusan (mis. ongkos kirim atau pengiriman dokumen resmi).
+- **Desa/kelurahan dimuat malas.** Modul `region` tanpa desa sekitar 49 KB brotli; satu provinsi menambah paling banyak sekitar 63 KB gzip dan hanya dimuat saat dipakai. Bundler perlu mendukung `import()` dinamis (Vite, webpack, esbuild, rollup, dan Node semuanya mendukung); kalau gagal, hasilnya `LOAD_FAILED`.
+- **Nama dipakai apa adanya dari data resmi** (hanya spasi di ujung yang dibuang), termasuk nama berkapital semua atau berapostrof. Ada wilayah kembar nama di bawah induk yang sama (kodenya beda), jadi jangan jadikan nama sebagai kunci; pakai kode.
+- Atribusi sumber data ada di [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+
 ## Adapter schema: `zod` dan `valibot`
 
 Pakai validator kepo langsung di schema form atau API. Pesan error dari kepo (Indonesia atau Inggris) ikut muncul, dan hasil parse sudah dinormalkan.
@@ -317,15 +375,15 @@ Di luar cakupan: pemanggilan API pemerintah atau bank, scraping, dan generator d
 
 ## Roadmap
 
-| Modul             | Fungsi inti                                                 | Versi          |
-| ----------------- | ----------------------------------------------------------- | -------------- |
-| `nik`             | `validateNik`, `parseNik`, `maskNik`                        | 0.1 (tersedia) |
-| `phone`           | normalisasi 08xx ↔ +628xx, deteksi operator, format         | 0.2 (tersedia) |
-| `npwp`            | validasi NPWP 15 dan 16 digit, format, konversi ke 16 digit | 0.3 (tersedia) |
-| `currency`        | format dan parse Rupiah, terbilang, singkatan (1,2 jt)      | 0.4 (tersedia) |
-| `zod`, `valibot`  | adapter schema (`nik()`, `npwp()`, `phoneId()`, `rupiah()`) | 0.5 (tersedia) |
-| `region`          | lookup provinsi sampai kelurahan                            | 0.7            |
-| `postal`, `plate` | kode pos, plat nomor                                        | 1.x            |
+| Modul            | Fungsi inti                                                 | Versi          |
+| ---------------- | ----------------------------------------------------------- | -------------- |
+| `nik`            | `validateNik`, `parseNik`, `maskNik`                        | 0.1 (tersedia) |
+| `phone`          | normalisasi 08xx ↔ +628xx, deteksi operator, format         | 0.2 (tersedia) |
+| `npwp`           | validasi NPWP 15 dan 16 digit, format, konversi ke 16 digit | 0.3 (tersedia) |
+| `currency`       | format dan parse Rupiah, terbilang, singkatan (1,2 jt)      | 0.4 (tersedia) |
+| `zod`, `valibot` | adapter schema (`nik()`, `npwp()`, `phoneId()`, `rupiah()`) | 0.5 (tersedia) |
+| `region`         | provinsi sampai desa/kelurahan, `lookupNik`, kode pos       | 0.6 (tersedia) |
+| `plate`          | plat nomor                                                  | 1.x            |
 
 ## Pengembangan
 
@@ -347,4 +405,4 @@ Rilis berjalan otomatis dari GitHub: tulis changeset di PR, merge, lalu merge PR
 
 ## Lisensi
 
-[MIT](./LICENSE)
+[MIT](./LICENSE). Data wilayah dan kode pos di modul `region` berasal dari [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) dan [cahyadsn/wilayah_kodepos](https://github.com/cahyadsn/wilayah_kodepos) (MIT); lihat [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).

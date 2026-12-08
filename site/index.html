@@ -96,6 +96,7 @@
           <button type="button" role="tab" id="tab-phone" aria-controls="panel-phone" aria-selected="false">Nomor HP</button>
           <button type="button" role="tab" id="tab-npwp" aria-controls="panel-npwp" aria-selected="false">NPWP</button>
           <button type="button" role="tab" id="tab-rupiah" aria-controls="panel-rupiah" aria-selected="false">Rupiah</button>
+          <button type="button" role="tab" id="tab-region" aria-controls="panel-region" aria-selected="false">Wilayah</button>
         </div>
 
         <div class="card playground" id="panel-nik" role="tabpanel" aria-labelledby="tab-nik">
@@ -225,11 +226,78 @@
             <p class="muted">Memuat library…</p>
           </div>
         </div>
+        <div class="stack" id="panel-region" role="tabpanel" aria-labelledby="tab-region" hidden>
+          <div class="card playground">
+            <div class="pg-input">
+              <label for="region">Masukkan NIK atau kode wilayah</label>
+              <input
+                id="region"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="24"
+                value="3204110609970001"
+                aria-describedby="region-hint"
+              />
+              <p id="region-hint" class="hint">
+                <code>lookupNik</code> membaca 6 digit pertama: NIK 16 digit atau kode kecamatan
+                langsung. Contoh:
+              </p>
+              <div class="samples" id="region-samples"></div>
+
+              <fieldset class="locale">
+                <legend>Bahasa pesan error</legend>
+                <label><input type="radio" name="locale-region" value="id" checked /> Indonesia</label>
+                <label><input type="radio" name="locale-region" value="en" /> English</label>
+              </fieldset>
+            </div>
+
+            <div class="pg-output" aria-live="polite" id="region-out">
+              <p class="muted">Memuat library…</p>
+            </div>
+          </div>
+
+          <div class="card playground">
+            <div class="pg-input">
+              <label for="region-prov">Jelajahi wilayah</label>
+              <p class="hint">
+                Provinsi sampai kecamatan sudah ada di bundel. Desa/kelurahan diunduh per provinsi
+                saat dibutuhkan.
+              </p>
+              <div class="selects">
+                <select id="region-prov" aria-label="Provinsi" disabled><option>Memuat…</option></select>
+                <select id="region-reg" aria-label="Kabupaten/kota" disabled><option>Pilih kab/kota</option></select>
+                <select id="region-dis" aria-label="Kecamatan" disabled><option>Pilih kecamatan</option></select>
+                <select id="region-vil" aria-label="Desa/kelurahan" disabled><option>Pilih desa/kelurahan</option></select>
+              </div>
+
+              <label for="region-postal" class="gap-top">Cari dari kode pos</label>
+              <input
+                id="region-postal"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="5"
+                value="40921"
+              />
+              <div class="samples" id="region-postal-samples"></div>
+            </div>
+
+            <div class="pg-output" aria-live="polite">
+              <div id="region-detail"></div>
+              <div id="region-postal-out" class="postal-out"></div>
+            </div>
+          </div>
+        </div>
         <p class="fine">
-          Nama provinsi di demo NIK hanya pemanis. Library mengembalikan kode wilayah; lookup nama
-          hadir di modul <code>region</code>. Deteksi operator di demo HP bersifat tebakan dari
-          prefix, bukan verifikasi ke operator. Pemeriksaan digit pengaman NPWP bersumber
-          implementasi komunitas, bukan dokumen DJP, sehingga default-nya mati.
+          Wilayah mengikuti Kepmendagri 300.2.2-2138 Tahun 2025. <code>null</code> pada lookup NIK
+          tidak berarti NIK tidak sah: 6 digit pertama NIK adalah kode wilayah saat NIK diterbitkan
+          dan bisa hilang setelah pemekaran. Kode pos bersifat best-effort (data komunitas).
+          Deteksi operator di demo HP bersifat tebakan dari prefix, bukan verifikasi ke operator.
+          Pemeriksaan digit pengaman NPWP bersumber implementasi komunitas, bukan dokumen DJP,
+          sehingga default-nya mati.
         </p>
       </section>
 
@@ -248,8 +316,10 @@
           <li>
             <h3>Modular per subpath</h3>
             <p>
-              Impor <code>@dmsandhika/kepo/nik</code>, <code>/phone</code>, <code>/npwp</code>, atau
-              <code>/currency</code> saja. Tiap modul sekitar 1 sampai 2 KB (brotli) dan bisa di-tree-shake.
+              Impor <code>@dmsandhika/kepo/nik</code>, <code>/phone</code>, <code>/npwp</code>,
+              <code>/currency</code>, atau <code>/region</code> saja. Tiap modul sekitar 1 sampai 2 KB
+              (brotli) dan bisa di-tree-shake. <code>region</code> sekitar 49 KB karena membawa data;
+              desa/kelurahan dimuat per provinsi hanya saat dipakai.
             </p>
           </li>
           <li>
@@ -372,6 +442,33 @@ terbilang(1250000);
         </div>
         <div class="code-grid">
           <figure>
+            <figcaption>NIK ke provinsi, kab/kota, kecamatan</figcaption>
+            <pre><code>import { lookupNik } from '@dmsandhika/kepo/region';
+
+lookupNik('3204110609970001');
+// ok: { province: { code: '32', name: 'Jawa Barat' },
+//       regency:  { name: 'Kabupaten Bandung', … },
+//       district: { code: '320411', name: 'Katapang', … } }
+
+lookupNik('9101011234567890');
+// ok: { province: { name: 'Papua' },
+//       regency: null, district: null }  (kode lama, bukan error)</code></pre>
+          </figure>
+          <figure>
+            <figcaption>Desa/kelurahan dan kode pos (async)</figcaption>
+            <pre><code>import { getVillage, findByPostalCode } from '@dmsandhika/kepo/region';
+
+await getVillage('3204112001');
+// ok: { name: 'Sangkanhurip',
+//       postalCode: '40921', … }
+
+await findByPostalCode('40921');
+// ok: [{ district: Katapang,
+//        regency: Kabupaten Bandung, … }]</code></pre>
+          </figure>
+        </div>
+        <div class="code-grid">
+          <figure>
             <figcaption>Adapter zod: pesan kepo masuk ke form</figcaption>
             <pre><code>import { z } from 'zod';
 import { nik, phoneId, rupiah } from '@dmsandhika/kepo/zod';
@@ -422,7 +519,10 @@ const Form = v.object({
             <code>zod · valibot</code><span>adapter schema: nik(), npwp(), phoneId(), rupiah()</span
             ><b class="chip chip-ok">Tersedia 0.5</b>
           </li>
-          <li><code>region</code><span>provinsi sampai kelurahan</span><b class="chip">0.7</b></li>
+          <li class="done">
+            <code>region</code><span>provinsi sampai desa/kelurahan, lookupNik, kode pos</span
+            ><b class="chip chip-ok">Tersedia 0.6</b>
+          </li>
         </ul>
       </section>
 
@@ -435,6 +535,8 @@ const Form = v.object({
             atau bank. NIK, NPWP, atau nomor HP yang lolos belum tentu terdaftar atas nama siapa pun.
             Deteksi operator bersifat <strong>best-effort</strong>: dari alokasi awal prefix
             berdasarkan sumber publik (bukan Komdigi), dan nomor bisa saja sudah pindah operator.
+            Data wilayah adalah potret satu rilis dan kode pos bersifat best-effort, bukan data
+            resmi Pos Indonesia.
           </p>
         </div>
       </section>

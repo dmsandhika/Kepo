@@ -550,7 +550,7 @@ function createCombobox(root, { label, placeholder, onChange }) {
       const node = el(
         'li',
         { id: `${listId}-${i}`, role: 'option', 'aria-selected': String(item === selected) },
-        [el('span', { text: item.name }), el('small', { text: item.code })],
+        [el('span', { text: item.name }), el('small', { text: item.note ?? item.code })],
       );
       node.addEventListener('mousedown', (event) => {
         event.preventDefault(); // jaga fokus tetap di input
@@ -643,6 +643,7 @@ async function setupRegionPlayground() {
     province: ['Provinsi', 'Pilih provinsi'],
     regency: ['Kabupaten/kota', 'Pilih kab/kota'],
     district: ['Kecamatan', 'Pilih kecamatan'],
+    postal: ['Kode pos', 'Semua kode pos di kecamatan'],
     village: ['Desa/kelurahan', 'Pilih desa/kelurahan'],
   };
   const combos = {};
@@ -651,6 +652,7 @@ async function setupRegionPlayground() {
     ['province', '#region-prov'],
     ['regency', '#region-reg'],
     ['district', '#region-dis'],
+    ['postal', '#region-pos'],
     ['village', '#region-vil'],
   ]) {
     const [label, placeholder] = COMBO_LABELS[key];
@@ -764,29 +766,59 @@ async function setupRegionPlayground() {
     const rows = [...field(level, v.name, v.code)];
     if (v.type) rows.push(...field('Tipe', v.type));
     if (v.postalCode !== undefined) rows.push(...field('Kode pos', v.postalCode ?? 'tidak ada'));
+    if (!chosen.village && combos.postal.value) {
+      const n = districtVillages.filter((x) => x.postalCode === combos.postal.value).length;
+      rows.push(...field('Kode pos', combos.postal.value, `${n} desa`));
+    }
     detail.replaceChildren(el('dl', { class: 'fields' }, rows), rawDetails(result));
   };
 
   onPick.province = (code) => {
-    reset('regency', 'district', 'village');
+    reset('regency', 'district', 'postal', 'village');
     if (code) combos.regency.setItems(itemsOf(listRegencies(code)));
     renderDetail();
   };
   onPick.regency = (code) => {
-    reset('district', 'village');
+    reset('district', 'postal', 'village');
     if (code) combos.district.setItems(itemsOf(listDistricts(code)));
     renderDetail();
   };
+  // Desa-desa kecamatan terpilih; dropdown kode pos menyaring daftar ini.
+  let districtVillages = [];
   onPick.district = async (code) => {
-    reset('village');
+    districtVillages = [];
+    reset('postal', 'village');
     renderDetail();
     if (!code) return;
     // Desa/kelurahan async: data satu provinsi diunduh saat pertama dibutuhkan.
+    combos.postal.setBusy('Memuat kode pos…');
     combos.village.setBusy('Memuat desa/kelurahan…');
     const result = await listVillages(code, { locale: locale() });
     if (combos.district.value !== code) return;
-    if (result.ok) combos.village.setItems(result.value ?? []);
-    else combos.village.setBusy(result.error.message);
+    if (!result.ok) {
+      combos.postal.setBusy(result.error.message);
+      combos.village.setBusy(result.error.message);
+      return;
+    }
+    districtVillages = result.value ?? [];
+    const counts = new Map();
+    for (const v of districtVillages) {
+      if (v.postalCode) counts.set(v.postalCode, (counts.get(v.postalCode) ?? 0) + 1);
+    }
+    combos.postal.setItems(
+      [...counts].sort().map(([postal, n]) => ({ code: postal, name: postal, note: `${n} desa` })),
+    );
+    combos.village.setItems(districtVillages);
+  };
+  onPick.postal = (code) => {
+    combos.village.setItems(
+      code ? districtVillages.filter((v) => v.postalCode === code) : districtVillages,
+    );
+    if (code) {
+      postalInput.value = code;
+      renderPostal();
+    }
+    renderDetail();
   };
   onPick.village = async (code) => {
     renderDetail();
@@ -870,22 +902,63 @@ async function setupRegionPlayground() {
   renderPostal();
 }
 
-// Tab NIK / Nomor HP / NPWP / Rupiah / Wilayah
+// Tab (demo dan contoh pemakaian): tiap daftar tab mengatur panelnya sendiri
 function setupTabs() {
-  const tabs = [...document.querySelectorAll('.tabs button')];
-  for (const tab of tabs) {
-    tab.addEventListener('click', () => {
-      for (const t of tabs) {
-        const active = t === tab;
-        t.setAttribute('aria-selected', String(active));
-        document.getElementById(t.getAttribute('aria-controls')).hidden = !active;
+  for (const list of document.querySelectorAll('.tabs')) {
+    const tabs = [...list.querySelectorAll('button')];
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        for (const t of tabs) {
+          const active = t === tab;
+          t.setAttribute('aria-selected', String(active));
+          document.getElementById(t.getAttribute('aria-controls')).hidden = !active;
+        }
+      });
+    }
+  }
+}
+
+// Contoh pemakaian: komentar hasil diredupkan, string dan kata kunci diberi warna, plus tombol Salin
+function highlightCode(code) {
+  const nodes = [];
+  for (const [i, line] of code.textContent.split('\n').entries()) {
+    if (i > 0) nodes.push('\n');
+    const at = line.indexOf('//');
+    const body = at === -1 ? line : line.slice(0, at);
+    let last = 0;
+    for (const m of body.matchAll(/'[^']*'|\b(?:import|from|const|await|if|else|as)\b/g)) {
+      if (m.index > last) nodes.push(body.slice(last, m.index));
+      nodes.push(el('span', { class: m[0].startsWith("'") ? 's' : 'k', text: m[0] }));
+      last = m.index + m[0].length;
+    }
+    if (last < body.length) nodes.push(body.slice(last));
+    if (at !== -1) nodes.push(el('span', { class: 'c', text: line.slice(at) }));
+  }
+  code.replaceChildren(...nodes);
+}
+
+function setupUsage() {
+  for (const code of document.querySelectorAll('#pakai pre code')) highlightCode(code);
+  for (const figure of document.querySelectorAll('#pakai figure')) {
+    const button = el('button', { type: 'button', class: 'snip-copy', text: 'Salin' });
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(figure.querySelector('code').textContent);
+        button.textContent = 'Tersalin';
+      } catch {
+        button.textContent = 'Gagal';
       }
+      setTimeout(() => {
+        button.textContent = 'Salin';
+      }, 1500);
     });
+    figure.querySelector('figcaption').append(button);
   }
 }
 
 setupInstall();
 setupTabs();
+setupUsage();
 setupPlayground();
 setupPhonePlayground();
 setupNpwpPlayground();

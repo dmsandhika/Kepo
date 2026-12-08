@@ -1,5 +1,11 @@
 # @dmsandhika/kepo
 
+## 0.4.0
+
+### Minor Changes
+
+- [#22](https://github.com/dmsandhika/Kepo/pull/22) [`5540e2c`](https://github.com/dmsandhika/Kepo/commit/5540e2cd27777e8cb7c812944cb920713f60dd61) Thanks [@dmsandhika](https://github.com/dmsandhika)! - Tambah modul `currency` (`@dmsandhika/kepo/currency`): `formatRupiah` (`Rp1.250.000`, number dan bigint), `parseRupiah` (termasuk `Rp1.250.000,-` dan satuan seperti `1,2 jt`), `abbreviateRupiah` (`rb`, `jt`, `M`, `T`), dan `terbilang` (angka ke kata bahasa Indonesia, sampai 999 triliun).
+
 ## 0.3.0
 
 ### Minor Changes

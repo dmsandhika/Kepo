@@ -17,7 +17,7 @@ Library TypeScript untuk validasi, parsing, dan format data khas Indonesia. Bisa
 - **ESM + CJS + type declarations**, Node 22 ke atas.
 - **Dipublish dengan provenance.** Rilis sejak `0.1.1` dibangun dan ditandatangani oleh GitHub Actions, jadi isi paket di npm bisa ditelusuri ke commit di repo ini. Lihat bagian Provenance di [halaman npm](https://www.npmjs.com/package/@dmsandhika/kepo).
 
-> **Status: 0.x.** Modul `nik`, `phone`, `npwp`, `currency`, `region`, serta adapter `zod` dan `valibot` sudah tersedia. Modul lain menyusul sesuai [roadmap](#roadmap). Selama 0.x, API boleh berubah dan setiap perubahan dicatat di [CHANGELOG](./CHANGELOG.md).
+> **Status: menuju 1.0.** API sudah dibekukan dan versi rc tersedia: `npm install @dmsandhika/kepo@rc`. Tag `latest` masih `0.7.0` sampai 1.0.0 stabil terbit. Modul `nik`, `phone`, `npwp`, `currency`, `region`, serta adapter `zod` dan `valibot` sudah lengkap; sisanya ada di [roadmap](#roadmap). Temukan masalah atau punya masukan? [Buka issue](https://github.com/dmsandhika/Kepo/issues). Perubahan dicatat di [CHANGELOG](./CHANGELOG.md).
 
 ## Instalasi
 

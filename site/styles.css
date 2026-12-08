@@ -362,7 +362,8 @@ h2 {
 }
 
 #nik,
-#phone {
+#phone,
+#npwp {
   width: 100%;
   font: 500 1.15rem var(--mono);
   letter-spacing: 0.04em;

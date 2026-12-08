@@ -63,7 +63,7 @@
         <h1>Kepoin data <em>Indonesia</em>.</h1>
         <p class="lead">
           Validasi, bongkar, dan rapikan data khas Indonesia. NIK dibongkar sampai ketahuan tanggal
-          lahir, gender, dan asal daerahnya; nomor HP dinormalkan dan ditebak operatornya. Hasilnya
+          lahir, gender, dan asal daerahnya; nomor HP dinormalkan dan ditebak operatornya; NPWP dibaca dan dikonversi ke 16 digit. Hasilnya
           bukan cuma <code>true</code> atau <code>false</code>, tapi lengkap dengan alasan kalau
           gagal.
         </p>
@@ -94,6 +94,7 @@
         <div class="tabs" role="tablist" aria-label="Pilih modul">
           <button type="button" role="tab" id="tab-nik" aria-controls="panel-nik" aria-selected="true">NIK</button>
           <button type="button" role="tab" id="tab-phone" aria-controls="panel-phone" aria-selected="false">Nomor HP</button>
+          <button type="button" role="tab" id="tab-npwp" aria-controls="panel-npwp" aria-selected="false">NPWP</button>
         </div>
 
         <div class="card playground" id="panel-nik" role="tabpanel" aria-labelledby="tab-nik">
@@ -155,10 +156,45 @@
             <p class="muted">Memuat library…</p>
           </div>
         </div>
+        <div class="card playground" id="panel-npwp" role="tabpanel" aria-labelledby="tab-npwp" hidden>
+          <div class="pg-input">
+            <label for="npwp">Masukkan NPWP</label>
+            <input
+              id="npwp"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="24"
+              value="01.312.166.0-091.000"
+              aria-describedby="npwp-hint"
+            />
+            <p id="npwp-hint" class="hint">
+              15 digit, <code>0</code> + 15 digit, atau 16 digit (NIK). Titik, strip, dan spasi
+              diabaikan. Contoh data fiktif:
+            </p>
+            <div class="samples" id="npwp-samples"></div>
+
+            <fieldset class="locale">
+              <legend>Opsi</legend>
+              <label><input type="checkbox" id="npwp-check" /> Periksa digit pengaman</label>
+            </fieldset>
+            <fieldset class="locale">
+              <legend>Bahasa pesan error</legend>
+              <label><input type="radio" name="locale-npwp" value="id" checked /> Indonesia</label>
+              <label><input type="radio" name="locale-npwp" value="en" /> English</label>
+            </fieldset>
+          </div>
+
+          <div class="pg-output" aria-live="polite" id="npwp-out">
+            <p class="muted">Memuat library…</p>
+          </div>
+        </div>
         <p class="fine">
           Nama provinsi di demo NIK hanya pemanis. Library mengembalikan kode wilayah; lookup nama
           hadir di modul <code>region</code>. Deteksi operator di demo HP bersifat tebakan dari
-          prefix, bukan verifikasi ke operator.
+          prefix, bukan verifikasi ke operator. Pemeriksaan digit pengaman NPWP bersumber
+          implementasi komunitas, bukan dokumen DJP, sehingga default-nya mati.
         </p>
       </section>
 
@@ -177,8 +213,8 @@
           <li>
             <h3>Modular per subpath</h3>
             <p>
-              Impor <code>@dmsandhika/kepo/nik</code> atau <code>/phone</code> saja. Tiap modul
-              sekitar 1 KB (brotli) dan bisa di-tree-shake.
+              Impor <code>@dmsandhika/kepo/nik</code>, <code>/phone</code>, atau <code>/npwp</code>
+              saja. Tiap modul sekitar 1 sampai 1,5 KB (brotli) dan bisa di-tree-shake.
             </p>
           </li>
           <li>
@@ -254,6 +290,29 @@ detectOperator('082012345678');
 // ok: null  (prefix belum dikenal, bukan error)</code></pre>
           </figure>
         </div>
+        <div class="code-grid">
+          <figure>
+            <figcaption>Validasi dan konversi NPWP</figcaption>
+            <pre><code>import { validateNpwp, toNpwp16 } from '@dmsandhika/kepo/npwp';
+
+validateNpwp('01.312.166.0-091.000');
+// ok: { kind: 'legacy', kppCode: '091',
+//       branchCode: '000', isBranch: false, … }
+
+toNpwp16('013121660091000');
+// ok: '0013121660091000'</code></pre>
+          </figure>
+          <figure>
+            <figcaption>NIK sebagai NPWP, dan format</figcaption>
+            <pre><code>import { validateNpwp, formatNpwp } from '@dmsandhika/kepo/npwp';
+
+validateNpwp('3204110609970001');
+// ok: { kind: 'nik', nik: { birthDate: '1997-09-06', … } }
+
+formatNpwp('0013121660091000');
+// ok: '01.312.166.0-091.000'</code></pre>
+          </figure>
+        </div>
       </section>
 
       <section id="modul" class="wrap modules" aria-labelledby="mod-title">
@@ -270,7 +329,10 @@ detectOperator('082012345678');
             <code>phone</code><span>normalisasi 08xx ↔ +628xx, operator, format</span
             ><b class="chip chip-ok">Tersedia 0.2</b>
           </li>
-          <li><code>npwp</code><span>validasi 15 &amp; 16 digit, format</span><b class="chip">0.3</b></li>
+          <li class="done">
+            <code>npwp</code><span>validasi 15 &amp; 16 digit, konversi, format</span
+            ><b class="chip chip-ok">Tersedia 0.3</b>
+          </li>
           <li><code>currency</code><span>Rupiah, terbilang, singkatan</span><b class="chip">0.4</b></li>
           <li><code>zod · valibot</code><span>adapter schema</span><b class="chip">0.5</b></li>
           <li><code>region</code><span>provinsi sampai kelurahan</span><b class="chip">0.7</b></li>
@@ -283,7 +345,7 @@ detectOperator('082012345678');
           <p>
             Validasi bersifat <strong>struktural</strong>: panjang, format, tanggal, dan kode
             wilayah. kepo <strong>tidak</strong> memverifikasi ke Dukcapil, DJP, operator seluler,
-            atau bank. NIK atau nomor HP yang lolos belum tentu terdaftar atas nama siapa pun.
+            atau bank. NIK, NPWP, atau nomor HP yang lolos belum tentu terdaftar atas nama siapa pun.
             Deteksi operator bersifat <strong>best-effort</strong>: dari alokasi awal prefix
             berdasarkan sumber publik (bukan Komdigi), dan nomor bisa saja sudah pindah operator.
           </p>

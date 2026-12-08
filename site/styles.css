@@ -335,6 +335,50 @@ h2 {
   display: none;
 }
 
+/* Tab Wilayah: dua kartu bertumpuk */
+.stack {
+  display: grid;
+  gap: 14px;
+}
+
+.selects {
+  display: grid;
+  gap: 8px;
+}
+
+.selects select {
+  width: 100%;
+  font: 500 0.95rem var(--sans);
+  padding: 10px 12px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.selects select:disabled {
+  opacity: 0.55;
+}
+
+.pg-input > .gap-top {
+  margin-top: 24px;
+}
+
+.postal-out {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.postal-out:empty {
+  display: none;
+}
+
+.hits {
+  margin: 0;
+  padding-left: 18px;
+}
+
 /* Playground */
 .playground {
   display: grid;
@@ -364,7 +408,9 @@ h2 {
 #nik,
 #phone,
 #npwp,
-#rupiah {
+#rupiah,
+#region,
+#region-postal {
   width: 100%;
   font: 500 1.15rem var(--mono);
   letter-spacing: 0.04em;
@@ -399,6 +445,10 @@ h2 {
 
 .samples button:hover {
   border-color: var(--accent);
+}
+
+#region-postal + .samples {
+  margin-top: 10px;
 }
 
 .locale {

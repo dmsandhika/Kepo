@@ -1,50 +1,9 @@
 // Demo memakai paket asli dari npm lewat CDN (versi dipin).
-const LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.5.0/nik';
-const PHONE_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.5.0/phone';
-const NPWP_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.5.0/npwp';
-const CURRENCY_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.5.0/currency';
-
-// Hanya untuk demo: library mengembalikan kode wilayah, bukan nama.
-const PROVINCES = {
-  11: 'Aceh',
-  12: 'Sumatera Utara',
-  13: 'Sumatera Barat',
-  14: 'Riau',
-  15: 'Jambi',
-  16: 'Sumatera Selatan',
-  17: 'Bengkulu',
-  18: 'Lampung',
-  19: 'Kepulauan Bangka Belitung',
-  21: 'Kepulauan Riau',
-  31: 'DKI Jakarta',
-  32: 'Jawa Barat',
-  33: 'Jawa Tengah',
-  34: 'DI Yogyakarta',
-  35: 'Jawa Timur',
-  36: 'Banten',
-  51: 'Bali',
-  52: 'Nusa Tenggara Barat',
-  53: 'Nusa Tenggara Timur',
-  61: 'Kalimantan Barat',
-  62: 'Kalimantan Tengah',
-  63: 'Kalimantan Selatan',
-  64: 'Kalimantan Timur',
-  65: 'Kalimantan Utara',
-  71: 'Sulawesi Utara',
-  72: 'Sulawesi Tengah',
-  73: 'Sulawesi Selatan',
-  74: 'Sulawesi Tenggara',
-  75: 'Gorontalo',
-  76: 'Sulawesi Barat',
-  81: 'Maluku',
-  82: 'Maluku Utara',
-  91: 'Papua',
-  92: 'Papua Barat',
-  93: 'Papua Selatan',
-  94: 'Papua Tengah',
-  95: 'Papua Pegunungan',
-  96: 'Papua Barat Daya',
-};
+const LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.6.0/nik';
+const PHONE_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.6.0/phone';
+const NPWP_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.6.0/npwp';
+const CURRENCY_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.6.0/currency';
+const REGION_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.6.0/region';
 
 const SAMPLES = [
   ['Laki-laki', '3204110609970001'],
@@ -80,6 +39,16 @@ const RUPIAH_SAMPLES = [
   ['2,5 miliar', '2,5 miliar'],
   ['Gaya Inggris (ditolak)', '1,250,000.50'],
 ];
+
+const REGION_SAMPLES = [
+  ['NIK Kab. Bandung', '3204110609970001'],
+  ['Kode 6 digit', '317101'],
+  ['Kode lama (Papua)', '9101011234567890'],
+  ['Provinsi tak dikenal', '9904110609970001'],
+  ['Kurang digit', '3204'],
+];
+
+const POSTAL_SAMPLES = ['40921', '10110', '99999'];
 
 const MONTHS = [
   'Januari',
@@ -118,6 +87,19 @@ function field(label, value, note) {
   const dd = el('dd', { text: value });
   if (note) dd.append(' ', el('small', { text: note }));
   return [el('dt', { text: label }), dd];
+}
+
+// Modul wilayah dimuat sekali dan dipakai bersama demo NIK, NPWP, dan Wilayah.
+let regionPromise;
+function loadRegion() {
+  regionPromise ??= import(REGION_LIB_URL).catch(() => null);
+  return regionPromise;
+}
+
+// Catatan di samping nama wilayah: kosong kalau modul wilayah belum/gagal dimuat.
+function regionNote(region, found) {
+  if (!region) return undefined;
+  return found ? found.name : 'tidak ada di data terkini';
 }
 
 // Install command
@@ -168,6 +150,7 @@ async function setupPlayground() {
   }
 
   const { parseNik, maskNik } = lib;
+  let region = null;
 
   const render = () => {
     const locale = document.querySelector('input[name="locale"]:checked').value;
@@ -177,12 +160,13 @@ async function setupPlayground() {
 
     if (result.ok) {
       const v = result.value;
+      const where = region?.lookupNik(v.nik, { locale }).value;
       nodes.push(el('span', { class: 'badge ok', text: 'Valid' }));
       nodes.push(
         el('dl', { class: 'fields' }, [
-          ...field('Provinsi', v.provinceCode, PROVINCES[v.provinceCode]),
-          ...field('Kab/Kota', v.regencyCode),
-          ...field('Kecamatan', v.districtCode),
+          ...field('Provinsi', v.provinceCode, regionNote(region, where?.province)),
+          ...field('Kab/Kota', v.regencyCode, regionNote(region, where?.regency)),
+          ...field('Kecamatan', v.districtCode, regionNote(region, where?.district)),
           ...field('Tanggal lahir', formatDate(v.birthDate), v.birthDate),
           ...field('Gender', v.gender === 'female' ? 'Perempuan' : 'Laki-laki', v.gender),
           ...field('Nomor urut', v.serial),
@@ -219,6 +203,10 @@ async function setupPlayground() {
     radio.addEventListener('change', render);
   }
   render();
+  loadRegion().then((lib) => {
+    region = lib;
+    render();
+  });
 }
 
 // Playground nomor HP
@@ -327,6 +315,7 @@ async function setupNpwpPlayground() {
   }
 
   const { validateNpwp, toNpwp16, formatNpwp } = lib;
+  let region = null;
 
   const render = () => {
     const locale = document.querySelector('input[name="locale-npwp"]:checked').value;
@@ -369,7 +358,11 @@ async function setupNpwpPlayground() {
                 v.nik.gender === 'female' ? 'Perempuan' : 'Laki-laki',
                 v.nik.gender,
               ),
-              ...field('Provinsi', v.nik.provinceCode, PROVINCES[v.nik.provinceCode]),
+              ...field(
+                'Provinsi',
+                v.nik.provinceCode,
+                regionNote(region, region?.lookupNik(v.nik.nik).value?.province),
+              ),
             ];
       nodes.push(el('dl', { class: 'fields' }, rows));
     } else {
@@ -404,6 +397,10 @@ async function setupNpwpPlayground() {
     radio.addEventListener('change', render);
   }
   render();
+  loadRegion().then((lib) => {
+    region = lib;
+    render();
+  });
 }
 
 // Playground Rupiah
@@ -487,7 +484,228 @@ async function setupRupiahPlayground() {
   render();
 }
 
-// Tab NIK / Nomor HP / NPWP / Rupiah
+// Playground Wilayah: lookup NIK, jelajah bertingkat, dan cari kode pos
+async function setupRegionPlayground() {
+  const input = $('#region');
+  const out = $('#region-out');
+  const samples = $('#region-samples');
+  const detail = $('#region-detail');
+  const postalInput = $('#region-postal');
+  const postalOut = $('#region-postal-out');
+  const postalSamples = $('#region-postal-samples');
+  const selects = {
+    province: $('#region-prov'),
+    regency: $('#region-reg'),
+    district: $('#region-dis'),
+    village: $('#region-vil'),
+  };
+
+  const lib = await loadRegion();
+  if (!lib) {
+    const failed = el('p', {
+      class: 'muted',
+      text: 'Library gagal dimuat dari CDN. Periksa koneksimu lalu muat ulang halaman.',
+    });
+    out.replaceChildren(failed);
+    return;
+  }
+
+  const {
+    lookupNik,
+    listProvinces,
+    listRegencies,
+    listDistricts,
+    listVillages,
+    getProvince,
+    getRegency,
+    getDistrict,
+    getVillage,
+    findByPostalCode,
+  } = lib;
+  const locale = () => document.querySelector('input[name="locale-region"]:checked').value;
+  const rawDetails = (value) =>
+    el('details', {}, [
+      el('summary', { text: 'Lihat Result mentah' }),
+      el('pre', { text: JSON.stringify(value, null, 2) }),
+    ]);
+
+  // 1. lookupNik
+  const renderLookup = () => {
+    const result = lookupNik(input.value, { locale: locale() });
+    const nodes = [];
+    if (result.ok) {
+      const { province, regency, district } = result.value;
+      const row = (label, found, code) =>
+        field(label, found ? found.name : 'null', found ? found.code : code);
+      nodes.push(el('span', { class: 'badge ok', text: 'Hasil lookup' }));
+      nodes.push(
+        el('dl', { class: 'fields' }, [
+          ...row('Provinsi', province),
+          ...row('Kab/Kota', regency),
+          ...row('Kecamatan', district),
+        ]),
+      );
+      if (!province || !regency || !district) {
+        nodes.push(
+          el('p', {
+            class: 'hint',
+            text: 'null bukan berarti NIK tidak sah: 6 digit pertama NIK adalah kode wilayah saat NIK diterbitkan, dan kode itu bisa hilang setelah pemekaran.',
+          }),
+        );
+      }
+    } else {
+      nodes.push(el('span', { class: 'badge bad', text: 'Tidak valid' }));
+      nodes.push(el('p', { class: 'err-code', text: result.error.code }));
+      nodes.push(el('p', { class: 'err-msg', text: result.error.message }));
+    }
+    nodes.push(rawDetails({ lookupNik: result }));
+    out.replaceChildren(...nodes);
+  };
+
+  for (const [label, value] of REGION_SAMPLES) {
+    const button = el('button', { type: 'button', text: label });
+    button.addEventListener('click', () => {
+      input.value = value;
+      renderLookup();
+      input.focus();
+    });
+    samples.append(button);
+  }
+
+  // 2. jelajah bertingkat
+  const fill = (select, placeholder, items, label = (item) => item.name) => {
+    select.replaceChildren(el('option', { value: '', text: placeholder }));
+    for (const item of items) select.append(el('option', { value: item.code, text: label(item) }));
+    select.disabled = items.length === 0;
+  };
+  const reset = (...keys) => {
+    const placeholders = {
+      regency: 'Pilih kab/kota',
+      district: 'Pilih kecamatan',
+      village: 'Pilih desa/kelurahan',
+    };
+    for (const key of keys) fill(selects[key], placeholders[key], []);
+  };
+  const itemsOf = (result) => (result.ok ? (result.value ?? []) : []);
+
+  const renderDetail = async () => {
+    const chosen = {
+      province: selects.province.value,
+      regency: selects.regency.value,
+      district: selects.district.value,
+      village: selects.village.value,
+    };
+    const deepest = chosen.village
+      ? ['Desa/kelurahan', await getVillage(chosen.village, { locale: locale() })]
+      : chosen.district
+        ? ['Kecamatan', getDistrict(chosen.district, { locale: locale() })]
+        : chosen.regency
+          ? ['Kab/Kota', getRegency(chosen.regency, { locale: locale() })]
+          : chosen.province
+            ? ['Provinsi', getProvince(chosen.province, { locale: locale() })]
+            : null;
+    if (!deepest?.[1].ok || !deepest[1].value) {
+      detail.replaceChildren(el('p', { class: 'muted', text: 'Pilih wilayah di sebelah kiri.' }));
+      return;
+    }
+    const [level, result] = deepest;
+    const v = result.value;
+    const rows = [...field(level, v.name, v.code)];
+    if (v.type) rows.push(...field('Tipe', v.type));
+    if (v.postalCode !== undefined) rows.push(...field('Kode pos', v.postalCode ?? 'tidak ada'));
+    detail.replaceChildren(el('dl', { class: 'fields' }, rows), rawDetails(result));
+  };
+
+  selects.province.addEventListener('change', () => {
+    reset('regency', 'district', 'village');
+    const code = selects.province.value;
+    if (code) fill(selects.regency, 'Pilih kab/kota', itemsOf(listRegencies(code)));
+    renderDetail();
+  });
+  selects.regency.addEventListener('change', () => {
+    reset('district', 'village');
+    const code = selects.regency.value;
+    if (code) fill(selects.district, 'Pilih kecamatan', itemsOf(listDistricts(code)));
+    renderDetail();
+  });
+  selects.district.addEventListener('change', async () => {
+    reset('village');
+    const code = selects.district.value;
+    renderDetail();
+    if (!code) return;
+    // Desa/kelurahan async: data satu provinsi diunduh saat pertama dibutuhkan.
+    selects.village.replaceChildren(el('option', { text: 'Memuat desa/kelurahan…' }));
+    const result = await listVillages(code, { locale: locale() });
+    if (selects.district.value !== code) return;
+    if (result.ok) {
+      fill(selects.village, 'Pilih desa/kelurahan', result.value ?? []);
+    } else {
+      selects.village.replaceChildren(el('option', { text: result.error.message }));
+    }
+  });
+  selects.village.addEventListener('change', renderDetail);
+
+  fill(selects.province, 'Pilih provinsi', listProvinces());
+  reset('regency', 'district', 'village');
+  renderDetail();
+
+  // 3. kode pos -> kecamatan
+  let postalRun = 0;
+  const renderPostal = async () => {
+    const run = ++postalRun;
+    const text = postalInput.value.trim();
+    if (text === '') {
+      postalOut.replaceChildren();
+      return;
+    }
+    const result = await findByPostalCode(text, { locale: locale() });
+    if (run !== postalRun) return;
+    const nodes = [];
+    if (!result.ok) {
+      nodes.push(el('p', { class: 'err-code', text: result.error.code }));
+      nodes.push(el('p', { class: 'err-msg', text: result.error.message }));
+    } else if (result.value.length === 0) {
+      nodes.push(el('p', { class: 'muted', text: 'Tidak ada kecamatan dengan kode pos itu.' }));
+    } else {
+      nodes.push(
+        el(
+          'ul',
+          { class: 'hits' },
+          result.value.map((hit) =>
+            el('li', { text: `${hit.district.name}, ${hit.regency.name}, ${hit.province.name}` }),
+          ),
+        ),
+      );
+    }
+    postalOut.replaceChildren(
+      el('p', { class: 'hint', text: `findByPostalCode('${text}')` }),
+      ...nodes,
+    );
+  };
+
+  for (const value of POSTAL_SAMPLES) {
+    const button = el('button', { type: 'button', text: value });
+    button.addEventListener('click', () => {
+      postalInput.value = value;
+      renderPostal();
+      postalInput.focus();
+    });
+    postalSamples.append(button);
+  }
+
+  input.addEventListener('input', renderLookup);
+  postalInput.addEventListener('input', renderPostal);
+  for (const radio of document.querySelectorAll('input[name="locale-region"]')) {
+    radio.addEventListener('change', () => {
+      renderLookup();
+      renderPostal();
+    });
+  }
+  renderLookup();
+  renderPostal();
+}
+
+// Tab NIK / Nomor HP / NPWP / Rupiah / Wilayah
 function setupTabs() {
   const tabs = [...document.querySelectorAll('.tabs button')];
   for (const tab of tabs) {
@@ -507,3 +725,4 @@ setupPlayground();
 setupPhonePlayground();
 setupNpwpPlayground();
 setupRupiahPlayground();
+setupRegionPlayground();

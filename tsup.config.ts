@@ -7,6 +7,8 @@ export default defineConfig({
     'phone/index': 'src/phone/index.ts',
     'npwp/index': 'src/npwp/index.ts',
     'currency/index': 'src/currency/index.ts',
+    'zod/index': 'src/zod/index.ts',
+    'valibot/index': 'src/valibot/index.ts',
   },
   format: ['esm', 'cjs'],
   dts: true,

@@ -370,6 +370,30 @@ terbilang(1250000);
 // ok: 'satu juta dua ratus lima puluh ribu'</code></pre>
           </figure>
         </div>
+        <div class="code-grid">
+          <figure>
+            <figcaption>Adapter zod: pesan kepo masuk ke form</figcaption>
+            <pre><code>import { z } from 'zod';
+import { nik, phoneId, rupiah } from '@dmsandhika/kepo/zod';
+
+const Form = z.object({
+  nik: nik(),       // → '3204110609970001'
+  hp: phoneId(),    // → '+6281234567890'
+  gaji: rupiah(),   // 'Rp5.000.000' → 5000000
+});</code></pre>
+          </figure>
+          <figure>
+            <figcaption>Adapter valibot: API yang sama</figcaption>
+            <pre><code>import * as v from 'valibot';
+import { nik, npwp } from '@dmsandhika/kepo/valibot';
+
+const Form = v.object({
+  nik: nik(),
+  npwp: npwp({ style: 'dotted' }),
+});
+// Contoh lengkap: examples/react-hook-form</code></pre>
+          </figure>
+        </div>
       </section>
 
       <section id="modul" class="wrap modules" aria-labelledby="mod-title">
@@ -394,7 +418,10 @@ terbilang(1250000);
             <code>currency</code><span>Rupiah: format, parse, terbilang, singkatan</span
             ><b class="chip chip-ok">Tersedia 0.4</b>
           </li>
-          <li><code>zod · valibot</code><span>adapter schema</span><b class="chip">0.5</b></li>
+          <li class="done">
+            <code>zod · valibot</code><span>adapter schema: nik(), npwp(), phoneId(), rupiah()</span
+            ><b class="chip chip-ok">Tersedia 0.5</b>
+          </li>
           <li><code>region</code><span>provinsi sampai kelurahan</span><b class="chip">0.7</b></li>
         </ul>
       </section>

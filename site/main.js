@@ -617,6 +617,11 @@ function createCombobox(root, { label, placeholder, onChange }) {
       input.disabled = next.length === 0;
       close();
     },
+    /** Pilih item berdasarkan kode (memicu onChange); diabaikan kalau kode tidak ada di daftar. */
+    select(code) {
+      const item = items.find((i) => i.code === code);
+      if (item) choose(item);
+    },
     /** Kolom nonaktif dengan pesan di placeholder (mis. saat data sedang dimuat). */
     setBusy(message) {
       this.setItems([]);
@@ -783,7 +788,21 @@ async function setupRegionPlayground() {
     if (result.ok) combos.village.setItems(result.value ?? []);
     else combos.village.setBusy(result.error.message);
   };
-  onPick.village = () => renderDetail();
+  onPick.village = async (code) => {
+    renderDetail();
+    if (!code) return;
+    const village = await getVillage(code);
+    if (combos.village.value !== code || !village.ok || !village.value?.postalCode) return;
+    postalInput.value = village.value.postalCode;
+    renderPostal();
+  };
+
+  // Klik hasil kode pos -> buka wilayahnya di dropdown di atas.
+  const openDistrict = (hit) => {
+    combos.province.select(hit.province.code);
+    combos.regency.select(hit.regency.code);
+    combos.district.select(hit.district.code);
+  };
 
   combos.province.setItems(listProvinces());
   renderDetail();
@@ -810,10 +829,17 @@ async function setupRegionPlayground() {
         el(
           'ul',
           { class: 'hits' },
-          result.value.map((hit) =>
-            el('li', { text: `${hit.district.name}, ${hit.regency.name}, ${hit.province.name}` }),
-          ),
+          result.value.map((hit) => {
+            const button = el('button', {
+              type: 'button',
+              class: 'hit-link',
+              text: `${hit.district.name}, ${hit.regency.name}, ${hit.province.name}`,
+            });
+            button.addEventListener('click', () => openDistrict(hit));
+            return el('li', {}, button);
+          }),
         ),
+        el('p', { class: 'hint', text: 'Klik hasil untuk membuka wilayahnya di dropdown.' }),
       );
     }
     postalOut.replaceChildren(

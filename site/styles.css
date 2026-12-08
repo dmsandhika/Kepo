@@ -528,6 +528,20 @@ h2 {
   margin-top: 10px;
 }
 
+.hit-link {
+  padding: 2px 0;
+  font: inherit;
+  text-align: left;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.hit-link:hover {
+  text-decoration: underline;
+}
+
 .locale {
   margin: 20px 0 0;
   padding: 0;

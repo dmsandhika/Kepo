@@ -492,7 +492,35 @@ terbilang(1250000);
         </div>
         <div class="use-panel" id="upanel-region" role="tabpanel" aria-labelledby="utab-region" hidden>
           <p class="use-intro">Provinsi sampai desa/kelurahan, dari NIK atau kode pos. Desa dan kode pos dimuat per provinsi (async).</p>
-          <div class="code-grid">
+          <div class="code-grid tall-first">
+            <figure>
+              <figcaption><span>Daftar untuk dropdown</span></figcaption>
+              <pre><code>import {
+  listProvinces,
+  listRegencies,
+  listDistricts,
+  listVillages,
+} from '@dmsandhika/kepo/region';
+
+listProvinces();
+// [{ code: '11', name: 'Aceh' }, …]
+// 38 provinsi
+
+listRegencies('32');
+// ok: [{ code: '3201',
+//        name: 'Kabupaten Bogor', … }, …]
+
+listDistricts('3204');
+// ok: [{ code: '320405',
+//        name: 'Cileunyi', … }, …]
+
+await listVillages('320411');
+// ok: [{ code: '3204112001',
+//        name: 'Sangkanhurip', … }, …]
+
+// code = value &lt;option&gt;, name = labelnya.
+// Kode tak dikenal: ok: null, bukan error</code></pre>
+            </figure>
             <figure>
               <figcaption><span>NIK ke kecamatan</span></figcaption>
               <pre><code>import { lookupNik } from '@dmsandhika/kepo/region';

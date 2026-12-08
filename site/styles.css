@@ -308,10 +308,41 @@ h2 {
   color: var(--muted);
 }
 
+/* Demo tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.tabs button {
+  font: 600 0.85rem var(--mono);
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tabs button[aria-selected="true"] {
+  color: var(--ink);
+  border-color: var(--line);
+  background: var(--card);
+}
+
+[hidden] {
+  display: none;
+}
+
 /* Playground */
 .playground {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+
+.playground[hidden] {
+  display: none;
 }
 
 .pg-input,
@@ -330,7 +361,8 @@ h2 {
   margin-bottom: 8px;
 }
 
-#nik {
+#nik,
+#phone {
   width: 100%;
   font: 500 1.15rem var(--mono);
   letter-spacing: 0.04em;

@@ -1,7 +1,8 @@
 // Demo memakai paket asli dari npm lewat CDN (versi dipin).
-const LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.1.1/nik';
+const LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.2.0/nik';
+const PHONE_LIB_URL = 'https://esm.sh/@dmsandhika/kepo@0.2.0/phone';
 
-// Hanya untuk demo: library 0.1 mengembalikan kode wilayah, bukan nama.
+// Hanya untuk demo: library mengembalikan kode wilayah, bukan nama.
 const PROVINCES = {
   11: 'Aceh',
   12: 'Sumatera Utara',
@@ -49,6 +50,15 @@ const SAMPLES = [
   ['31 Februari', '3204113102970001'],
   ['Provinsi tak dikenal', '9904110609970001'],
   ['Kurang digit', '320411060997'],
+];
+
+const PHONE_SAMPLES = [
+  ['Telkomsel', '0812-3456-7890'],
+  ['Format +62', '+62 857 1234 5678'],
+  ['Tri', '0896 1234 5678'],
+  ['Prefix belum dikenal', '082012345678'],
+  ['Bukan seluler', '021 5551234'],
+  ['Terlalu pendek', '0812'],
 ];
 
 const MONTHS = [
@@ -191,5 +201,98 @@ async function setupPlayground() {
   render();
 }
 
+// Playground nomor HP
+async function setupPhonePlayground() {
+  const input = $('#phone');
+  const out = $('#phone-out');
+  const samples = $('#phone-samples');
+
+  let lib;
+  try {
+    lib = await import(PHONE_LIB_URL);
+  } catch {
+    out.replaceChildren(
+      el('p', {
+        class: 'muted',
+        text: 'Library gagal dimuat dari CDN. Periksa koneksimu lalu muat ulang halaman.',
+      }),
+    );
+    return;
+  }
+
+  const { normalizePhone, detectOperator, formatPhone } = lib;
+
+  const render = () => {
+    const locale = document.querySelector('input[name="locale-phone"]:checked').value;
+    const raw = input.value;
+    const phone = normalizePhone(raw, { locale });
+    const nodes = [];
+
+    if (phone.ok) {
+      const op = detectOperator(raw, { locale });
+      const info = op.ok ? op.value : null;
+      const style = (s) => formatPhone(raw, { style: s }).value;
+      nodes.push(el('span', { class: 'badge ok', text: 'Valid' }));
+      nodes.push(
+        el('dl', { class: 'fields' }, [
+          ...field('Nasional', style('national')),
+          ...field('Internasional', style('international')),
+          ...field('E.164', phone.value.e164),
+          ...field('NDC', phone.value.ndc),
+          ...field(
+            'Operator',
+            info ? info.operatorName : 'Tidak dikenal',
+            info?.brand ? `merek ${info.brand}` : 'tebakan dari prefix',
+          ),
+        ]),
+      );
+    } else {
+      nodes.push(el('span', { class: 'badge bad', text: 'Tidak valid' }));
+      nodes.push(el('p', { class: 'err-code', text: phone.error.code }));
+      nodes.push(el('p', { class: 'err-msg', text: phone.error.message }));
+    }
+
+    nodes.push(
+      el('details', {}, [
+        el('summary', { text: 'Lihat Result mentah' }),
+        el('pre', { text: JSON.stringify(phone, null, 2) }),
+      ]),
+    );
+    out.replaceChildren(...nodes);
+  };
+
+  for (const [label, value] of PHONE_SAMPLES) {
+    const button = el('button', { type: 'button', text: label });
+    button.addEventListener('click', () => {
+      input.value = value;
+      render();
+      input.focus();
+    });
+    samples.append(button);
+  }
+
+  input.addEventListener('input', render);
+  for (const radio of document.querySelectorAll('input[name="locale-phone"]')) {
+    radio.addEventListener('change', render);
+  }
+  render();
+}
+
+// Tab NIK / Nomor HP
+function setupTabs() {
+  const tabs = [...document.querySelectorAll('.tabs button')];
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => {
+      for (const t of tabs) {
+        const active = t === tab;
+        t.setAttribute('aria-selected', String(active));
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !active;
+      }
+    });
+  }
+}
+
 setupInstall();
+setupTabs();
 setupPlayground();
+setupPhonePlayground();

@@ -62,9 +62,10 @@
         <p class="eyebrow">TypeScript · ESM + CJS · tanpa dependency</p>
         <h1>Kepoin data <em>Indonesia</em>.</h1>
         <p class="lead">
-          Validasi, bongkar, dan rapikan data khas Indonesia. Mulai dari NIK: dibongkar sampai
-          ketahuan tanggal lahir, gender, dan asal daerahnya. Hasilnya bukan cuma
-          <code>true</code> atau <code>false</code>, tapi lengkap dengan alasan kalau gagal.
+          Validasi, bongkar, dan rapikan data khas Indonesia. NIK dibongkar sampai ketahuan tanggal
+          lahir, gender, dan asal daerahnya; nomor HP dinormalkan dan ditebak operatornya. Hasilnya
+          bukan cuma <code>true</code> atau <code>false</code>, tapi lengkap dengan alasan kalau
+          gagal.
         </p>
 
         <div class="install">
@@ -90,7 +91,12 @@
           </p>
         </div>
 
-        <div class="card playground">
+        <div class="tabs" role="tablist" aria-label="Pilih modul">
+          <button type="button" role="tab" id="tab-nik" aria-controls="panel-nik" aria-selected="true">NIK</button>
+          <button type="button" role="tab" id="tab-phone" aria-controls="panel-phone" aria-selected="false">Nomor HP</button>
+        </div>
+
+        <div class="card playground" id="panel-nik" role="tabpanel" aria-labelledby="tab-nik">
           <div class="pg-input">
             <label for="nik">Masukkan NIK</label>
             <input
@@ -119,9 +125,40 @@
             <p class="muted" id="loading">Memuat library…</p>
           </div>
         </div>
+        <div class="card playground" id="panel-phone" role="tabpanel" aria-labelledby="tab-phone" hidden>
+          <div class="pg-input">
+            <label for="phone">Masukkan nomor HP</label>
+            <input
+              id="phone"
+              type="text"
+              inputmode="tel"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="24"
+              value="0812-3456-7890"
+              aria-describedby="phone-hint"
+            />
+            <p id="phone-hint" class="hint">
+              Boleh <code>08…</code>, <code>62…</code>, <code>+62…</code>, atau <code>0062…</code>,
+              dengan spasi, titik, atau strip. Contoh nomor fiktif:
+            </p>
+            <div class="samples" id="phone-samples"></div>
+
+            <fieldset class="locale">
+              <legend>Bahasa pesan error</legend>
+              <label><input type="radio" name="locale-phone" value="id" checked /> Indonesia</label>
+              <label><input type="radio" name="locale-phone" value="en" /> English</label>
+            </fieldset>
+          </div>
+
+          <div class="pg-output" aria-live="polite" id="phone-out">
+            <p class="muted">Memuat library…</p>
+          </div>
+        </div>
         <p class="fine">
-          Nama provinsi di demo ini hanya pemanis. Library saat ini mengembalikan kode wilayah;
-          lookup nama hadir di modul <code>region</code>.
+          Nama provinsi di demo NIK hanya pemanis. Library mengembalikan kode wilayah; lookup nama
+          hadir di modul <code>region</code>. Deteksi operator di demo HP bersifat tebakan dari
+          prefix, bukan verifikasi ke operator.
         </p>
       </section>
 
@@ -140,8 +177,8 @@
           <li>
             <h3>Modular per subpath</h3>
             <p>
-              Impor <code>@dmsandhika/kepo/nik</code> saja. Modul NIK sekitar 1 KB (brotli) dan
-              bisa di-tree-shake.
+              Impor <code>@dmsandhika/kepo/nik</code> atau <code>/phone</code> saja. Tiap modul
+              sekitar 1 KB (brotli) dan bisa di-tree-shake.
             </p>
           </li>
           <li>
@@ -194,6 +231,29 @@ validateNik('3204', { locale: 'en' });
 // error: 'NIK must be 16 digits, but received 4 characters.'</code></pre>
           </figure>
         </div>
+        <div class="code-grid">
+          <figure>
+            <figcaption>Normalisasi dan format nomor HP</figcaption>
+            <pre><code>import { normalizePhone, formatPhone } from '@dmsandhika/kepo/phone';
+
+normalizePhone('+62 812-3456-7890');
+// ok: { e164: '+6281234567890',
+//       national: '081234567890', ndc: '812' }
+
+formatPhone('6281234567890');
+// ok: '0812-3456-7890'</code></pre>
+          </figure>
+          <figure>
+            <figcaption>Deteksi operator (best-effort)</figcaption>
+            <pre><code>import { detectOperator } from '@dmsandhika/kepo/phone';
+
+detectOperator('0896 1234 5678');
+// ok: { operator: 'indosat', brand: 'Tri', … }
+
+detectOperator('082012345678');
+// ok: null  (prefix belum dikenal, bukan error)</code></pre>
+          </figure>
+        </div>
       </section>
 
       <section id="modul" class="wrap modules" aria-labelledby="mod-title">
@@ -206,7 +266,10 @@ validateNik('3204', { locale: 'en' });
             <code>nik</code><span>validateNik, parseNik, maskNik</span
             ><b class="chip chip-ok">Tersedia 0.1</b>
           </li>
-          <li><code>phone</code><span>normalisasi 08xx ↔ +628xx, operator</span><b class="chip">0.2</b></li>
+          <li class="done">
+            <code>phone</code><span>normalisasi 08xx ↔ +628xx, operator, format</span
+            ><b class="chip chip-ok">Tersedia 0.2</b>
+          </li>
           <li><code>npwp</code><span>validasi 15 &amp; 16 digit, format</span><b class="chip">0.3</b></li>
           <li><code>currency</code><span>Rupiah, terbilang, singkatan</span><b class="chip">0.4</b></li>
           <li><code>zod · valibot</code><span>adapter schema</span><b class="chip">0.5</b></li>
@@ -219,8 +282,10 @@ validateNik('3204', { locale: 'en' });
           <h2 id="lim-title">Batasan</h2>
           <p>
             Validasi bersifat <strong>struktural</strong>: panjang, format, tanggal, dan kode
-            wilayah. kepo <strong>tidak</strong> memverifikasi ke Dukcapil, DJP, atau bank. NIK
-            yang lolos belum tentu terdaftar atas nama siapa pun.
+            wilayah. kepo <strong>tidak</strong> memverifikasi ke Dukcapil, DJP, operator seluler,
+            atau bank. NIK atau nomor HP yang lolos belum tentu terdaftar atas nama siapa pun.
+            Deteksi operator bersifat <strong>best-effort</strong>: dari alokasi awal prefix
+            berdasarkan sumber publik (bukan Komdigi), dan nomor bisa saja sudah pindah operator.
           </p>
         </div>
       </section>

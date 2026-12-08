@@ -7,5 +7,11 @@
     "limit": "2 KB"
   },
   { "name": "@dmsandhika/kepo/npwp", "path": "dist/npwp/index.js", "import": "*", "limit": "3 KB" },
+  {
+    "name": "@dmsandhika/kepo/currency",
+    "path": "dist/currency/index.js",
+    "import": "*",
+    "limit": "3 KB"
+  },
   { "name": "@dmsandhika/kepo (root)", "path": "dist/index.js", "import": "*", "limit": "3 KB" }
 ]

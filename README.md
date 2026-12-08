@@ -12,12 +12,12 @@
 Library TypeScript untuk validasi, parsing, dan format data khas Indonesia. Bisa dipakai langsung di form dan API.
 
 - **Hasil validasi yang informatif.** Bukan cuma `true`/`false`: kamu dapat kode error dan pesan (Indonesia atau Inggris), atau data hasil bongkar kalau valid.
-- **Modular per subpath.** Impor yang dibutuhkan saja (`@dmsandhika/kepo/nik`, `/phone`, `/npwp`), bundle tetap kecil dan bisa di-tree-shake.
+- **Modular per subpath.** Impor yang dibutuhkan saja (`@dmsandhika/kepo/nik`, `/phone`, `/npwp`, `/currency`), bundle tetap kecil dan bisa di-tree-shake.
 - **Offline, tanpa dependency runtime.**
 - **ESM + CJS + type declarations**, Node 22 ke atas.
 - **Dipublish dengan provenance.** Rilis sejak `0.1.1` dibangun dan ditandatangani oleh GitHub Actions, jadi isi paket di npm bisa ditelusuri ke commit di repo ini. Lihat bagian Provenance di [halaman npm](https://www.npmjs.com/package/@dmsandhika/kepo).
 
-> **Status: 0.x.** Modul `nik`, `phone`, dan `npwp` sudah tersedia. Modul lain menyusul sesuai [roadmap](#roadmap). Selama 0.x, API boleh berubah dan setiap perubahan dicatat di [CHANGELOG](./CHANGELOG.md).
+> **Status: 0.x.** Modul `nik`, `phone`, `npwp`, dan `currency` sudah tersedia. Modul lain menyusul sesuai [roadmap](#roadmap). Selama 0.x, API boleh berubah dan setiap perubahan dicatat di [CHANGELOG](./CHANGELOG.md).
 
 ## Instalasi
 
@@ -230,6 +230,52 @@ Opsi: `locale` (`'id'` atau `'en'`), `checkDigit` (default `false`), dan `now` (
 - Belum mencakup NITKU (identitas tempat usaha pengganti NPWP cabang, 22 digit).
 - Tidak memverifikasi ke DJP: NPWP yang lolos belum tentu terdaftar.
 
+## API `@dmsandhika/kepo/currency`
+
+```ts
+import { formatRupiah, parseRupiah, terbilang, abbreviateRupiah } from '@dmsandhika/kepo/currency';
+
+formatRupiah(1250000); // { ok: true, value: 'Rp1.250.000' }
+formatRupiah(1250000.5, { decimals: 2, space: true }); // 'Rp 1.250.000,50'
+formatRupiah(-5000, { symbol: false }); // '-5.000'
+
+parseRupiah('Rp1.250.000,-'); // { ok: true, value: 1250000 }
+parseRupiah('1,2 jt'); // 1200000
+parseRupiah('Rp 2,5 miliar'); // 2500000000
+
+abbreviateRupiah(1250000); // 'Rp1,3 jt'
+abbreviateRupiah(3500000000); // 'Rp3,5 M'
+
+terbilang(1250000); // 'satu juta dua ratus lima puluh ribu'
+terbilang(12.5); // 'dua belas koma lima'
+terbilang(1500, { rupiah: true }); // 'seribu lima ratus rupiah'
+```
+
+| Fungsi                            | Keterangan                                                                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `formatRupiah(amount, opts?)`     | Format `number` atau `bigint` ke Rupiah gaya Indonesia. Opsi: `symbol` (`true`), `space` (`false`), `decimals` (0 sampai 10, default 0). |
+| `parseRupiah(text, opts?)`        | Baca teks Rupiah (termasuk satuan) ke `number`.                                                                                          |
+| `abbreviateRupiah(amount, opts?)` | Singkat dengan `rb`, `jt`, `M`, `T`. Opsi: `symbol`, `space`, `maxDecimals` (0 sampai 3, default 1).                                     |
+| `terbilang(amount, opts?)`        | Angka ke kata bahasa Indonesia. Opsi: `rupiah` (tambah kata "rupiah").                                                                   |
+
+Semuanya mengembalikan `Result<…, CurrencyErrorCode>` dan menerima opsi `locale` (`'id'` atau `'en'`) untuk bahasa pesan error.
+
+| Kode             | Muncul ketika                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| `INVALID_TYPE`   | Tipe input salah (bukan string untuk `parseRupiah`, bukan number atau bigint untuk yang lain) |
+| `INVALID_NUMBER` | `NaN` atau `Infinity`                                                                         |
+| `INVALID_FORMAT` | Hanya `parseRupiah`: teks tidak sesuai format Rupiah Indonesia                                |
+| `OUT_OF_RANGE`   | Di luar jangkauan: lebih dari 2^53 - 1 untuk `number`, atau 999 triliun untuk `terbilang`     |
+
+### Catatan penting untuk `currency`
+
+- **Format Indonesia saja.** Titik untuk ribuan (tepat 3 digit per kelompok), koma untuk desimal. `parseRupiah('1,250,000.50')` ditolak sebagai `INVALID_FORMAT`, bukan ditebak; `1,250` dibaca 1,25 (satu koma dua lima), bukan seribu dua ratus lima puluh.
+- **`parseRupiah` menerima** awalan `Rp`, `Rp.`, atau `IDR`, akhiran `,-`, tanda minus di depan angka atau setelah `Rp`, dan satuan `rb`/`ribu`, `jt`/`juta`, `M`/`miliar`/`milyar`, `T`/`triliun` (`M` berarti miliar, bukan juta). Satuan dihitung dengan aritmetika bilangan bulat, jadi `1,15 jt` tepat 1150000.
+- **`formatRupiah` tidak memakai `Intl`**, jadi hasilnya sama di semua runtime dan tidak tergantung data locale. Spasi default tidak ada (`Rp1.250.000`); `space: true` menambahkannya. Pembulatan desimal memakai `toFixed`, jadi bisa kena kuirk pecahan biner (mis. `1.005` dengan 2 desimal menjadi `1,00`). Untuk uang sungguhan, simpan dalam bilangan bulat (rupiah atau sen) atau `bigint`.
+- **`number` dibatasi sampai 2^53 - 1** (sekitar 9 kuadriliun) supaya tidak diam-diam kehilangan presisi. `formatRupiah` menerima `bigint` tanpa batas; `terbilang` sampai 999 triliun.
+- **`terbilang` membaca desimal digit per digit** (`0,05` menjadi "nol koma nol lima"), mengikuti kebiasaan, bukan "lima persen". Pembulatan singkatan memilih satuan setelah dibulatkan (999.960 menjadi `Rp1 jt`, bukan `Rp1.000 rb`).
+- Hanya Rupiah. Mata uang lain di luar cakupan.
+
 ## Batasan
 
 Validasi di sini bersifat **struktural**: panjang, format, tanggal, dan kode wilayah. Library ini **tidak** memverifikasi ke Dukcapil, DJP, operator seluler, atau bank. NIK, NPWP, atau nomor HP yang lolos validasi belum tentu terdaftar atas nama siapa pun.
@@ -243,7 +289,7 @@ Di luar cakupan: pemanggilan API pemerintah atau bank, scraping, dan generator d
 | `nik`             | `validateNik`, `parseNik`, `maskNik`                        | 0.1 (tersedia) |
 | `phone`           | normalisasi 08xx ↔ +628xx, deteksi operator, format         | 0.2 (tersedia) |
 | `npwp`            | validasi NPWP 15 dan 16 digit, format, konversi ke 16 digit | 0.3 (tersedia) |
-| `currency`        | format dan parse Rupiah, terbilang, singkatan (1,2 jt)      | 0.4            |
+| `currency`        | format dan parse Rupiah, terbilang, singkatan (1,2 jt)      | 0.4 (tersedia) |
 | `zod`, `valibot`  | adapter schema (`z.nik()`, `z.npwp()`, `z.phoneId()`)       | 0.5            |
 | `region`          | lookup provinsi sampai kelurahan                            | 0.7            |
 | `postal`, `plate` | kode pos, plat nomor                                        | 1.x            |

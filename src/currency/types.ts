@@ -1,0 +1,29 @@
+import type { Locale } from '../core/index.js';
+
+export interface CurrencyOptions {
+  /** Bahasa pesan error. Default `'id'`. */
+  locale?: Locale;
+}
+
+export interface FormatRupiahOptions extends CurrencyOptions {
+  /** Tampilkan awalan `Rp`. Default `true`. */
+  symbol?: boolean;
+  /** Beri spasi antara `Rp` dan angka (`Rp 1.250.000`). Default `false` (`Rp1.250.000`). */
+  space?: boolean;
+  /** Jumlah angka di belakang koma (0 sampai 10). Default `0`. */
+  decimals?: number;
+}
+
+export interface AbbreviateRupiahOptions extends CurrencyOptions {
+  /** Tampilkan awalan `Rp`. Default `true`. */
+  symbol?: boolean;
+  /** Beri spasi antara `Rp` dan angka. Default `false`. */
+  space?: boolean;
+  /** Maksimum angka di belakang koma (0 sampai 3); nol di ujung dibuang. Default `1`. */
+  maxDecimals?: number;
+}
+
+export interface TerbilangOptions extends CurrencyOptions {
+  /** Tambahkan kata `rupiah` di akhir. Default `false`. */
+  rupiah?: boolean;
+}

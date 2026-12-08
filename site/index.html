@@ -269,6 +269,7 @@
                 <div class="combo" id="region-prov"></div>
                 <div class="combo" id="region-reg"></div>
                 <div class="combo" id="region-dis"></div>
+                <div class="combo" id="region-pos"></div>
                 <div class="combo" id="region-vil"></div>
               </div>
 
@@ -342,26 +343,44 @@
       <section id="pakai" class="wrap usage" aria-labelledby="usage-title">
         <div class="section-head">
           <h2 id="usage-title">Pemakaian</h2>
+          <p>
+            Semua fungsi mengembalikan <code>Result</code>: periksa <code>r.ok</code>, lalu pakai
+            <code>r.value</code> atau <code>r.error</code>. Pilih modul:
+          </p>
         </div>
-        <div class="code-grid">
-          <figure>
-            <figcaption>Validasi dan bongkar</figcaption>
-            <pre><code>import { validateNik } from '@dmsandhika/kepo/nik';
+        <div class="tabs" role="tablist" aria-label="Pilih modul untuk contoh pemakaian">
+          <button type="button" role="tab" id="utab-nik" aria-controls="upanel-nik" aria-selected="true">NIK</button>
+          <button type="button" role="tab" id="utab-phone" aria-controls="upanel-phone" aria-selected="false">Nomor HP</button>
+          <button type="button" role="tab" id="utab-npwp" aria-controls="upanel-npwp" aria-selected="false">NPWP</button>
+          <button type="button" role="tab" id="utab-rupiah" aria-controls="upanel-rupiah" aria-selected="false">Rupiah</button>
+          <button type="button" role="tab" id="utab-region" aria-controls="upanel-region" aria-selected="false">Wilayah</button>
+          <button type="button" role="tab" id="utab-schema" aria-controls="upanel-schema" aria-selected="false">Zod &amp; Valibot</button>
+        </div>
+        <div class="use-panel" id="upanel-nik" role="tabpanel" aria-labelledby="utab-nik">
+          <p class="use-intro">Validasi 16 digit, bongkar jadi tanggal lahir, gender, dan kode wilayah, atau samarkan untuk ditampilkan.</p>
+          <div class="code-grid">
+            <figure>
+              <figcaption><span>Validasi dan bongkar</span></figcaption>
+              <pre><code>import { validateNik } from '@dmsandhika/kepo/nik';
 
 const r = validateNik('3204110609970001');
 
 if (r.ok) {
-  r.value.birthDate; // '1997-09-06'
-  r.value.gender;    // 'male'
+  r.value.birthDate;    // '1997-09-06'
+  r.value.gender;       // 'male'
   r.value.provinceCode; // '32'
 } else {
   r.error.code;    // 'INVALID_DATE'
   r.error.message; // 'Tanggal lahir pada NIK tidak valid.'
 }</code></pre>
-          </figure>
-          <figure>
-            <figcaption>Input berformat dan penyamaran</figcaption>
-            <pre><code>import { parseNik, maskNik } from '@dmsandhika/kepo/nik';
+            </figure>
+            <figure>
+              <figcaption><span>Input berformat, penyamaran, bahasa</span></figcaption>
+              <pre><code>import {
+  validateNik,
+  parseNik,
+  maskNik,
+} from '@dmsandhika/kepo/nik';
 
 parseNik('3204 1106 0997 0001'); // ok: true
 
@@ -370,93 +389,130 @@ maskNik('3204110609970001');
 
 validateNik('3204', { locale: 'en' });
 // error: 'NIK must be 16 digits, but received 4 characters.'</code></pre>
-          </figure>
+            </figure>
+          </div>
         </div>
-        <div class="code-grid">
-          <figure>
-            <figcaption>Normalisasi dan format nomor HP</figcaption>
-            <pre><code>import { normalizePhone, formatPhone } from '@dmsandhika/kepo/phone';
+        <div class="use-panel" id="upanel-phone" role="tabpanel" aria-labelledby="utab-phone" hidden>
+          <p class="use-intro">Normalisasi 08xx ↔ +628xx, format, dan tebak operator dari prefix.</p>
+          <div class="code-grid">
+            <figure>
+              <figcaption><span>Normalisasi dan format</span></figcaption>
+              <pre><code>import {
+  normalizePhone,
+  formatPhone,
+} from '@dmsandhika/kepo/phone';
 
 normalizePhone('+62 812-3456-7890');
 // ok: { e164: '+6281234567890',
-//       national: '081234567890', ndc: '812' }
+//       national: '081234567890',
+//       ndc: '812' }
 
 formatPhone('6281234567890');
 // ok: '0812-3456-7890'</code></pre>
-          </figure>
-          <figure>
-            <figcaption>Deteksi operator (best-effort)</figcaption>
-            <pre><code>import { detectOperator } from '@dmsandhika/kepo/phone';
+            </figure>
+            <figure>
+              <figcaption><span>Deteksi operator (best-effort)</span></figcaption>
+              <pre><code>import { detectOperator } from '@dmsandhika/kepo/phone';
 
 detectOperator('0896 1234 5678');
-// ok: { operator: 'indosat', brand: 'Tri', … }
+// ok: { operator: 'indosat',
+//       brand: 'Tri', … }
 
 detectOperator('082012345678');
-// ok: null  (prefix belum dikenal, bukan error)</code></pre>
-          </figure>
+// ok: null
+// prefix belum dikenal, bukan error</code></pre>
+            </figure>
+          </div>
         </div>
-        <div class="code-grid">
-          <figure>
-            <figcaption>Validasi dan konversi NPWP</figcaption>
-            <pre><code>import { validateNpwp, toNpwp16 } from '@dmsandhika/kepo/npwp';
+        <div class="use-panel" id="upanel-npwp" role="tabpanel" aria-labelledby="utab-npwp" hidden>
+          <p class="use-intro">Validasi 15 dan 16 digit, konversi ke 16 digit, dan format bertitik.</p>
+          <div class="code-grid">
+            <figure>
+              <figcaption><span>Validasi dan konversi</span></figcaption>
+              <pre><code>import {
+  validateNpwp,
+  toNpwp16,
+} from '@dmsandhika/kepo/npwp';
 
 validateNpwp('01.312.166.0-091.000');
-// ok: { kind: 'legacy', kppCode: '091',
-//       branchCode: '000', isBranch: false, … }
+// ok: { kind: 'legacy',
+//       kppCode: '091',
+//       branchCode: '000',
+//       isBranch: false, … }
 
 toNpwp16('013121660091000');
 // ok: '0013121660091000'</code></pre>
-          </figure>
-          <figure>
-            <figcaption>NIK sebagai NPWP, dan format</figcaption>
-            <pre><code>import { validateNpwp, formatNpwp } from '@dmsandhika/kepo/npwp';
+            </figure>
+            <figure>
+              <figcaption><span>NIK sebagai NPWP, dan format</span></figcaption>
+              <pre><code>import {
+  validateNpwp,
+  formatNpwp,
+} from '@dmsandhika/kepo/npwp';
 
 validateNpwp('3204110609970001');
-// ok: { kind: 'nik', nik: { birthDate: '1997-09-06', … } }
+// ok: { kind: 'nik',
+//       nik: { birthDate: '1997-09-06', … } }
 
 formatNpwp('0013121660091000');
 // ok: '01.312.166.0-091.000'</code></pre>
-          </figure>
+            </figure>
+          </div>
         </div>
-        <div class="code-grid">
-          <figure>
-            <figcaption>Format dan baca Rupiah</figcaption>
-            <pre><code>import { formatRupiah, parseRupiah } from '@dmsandhika/kepo/currency';
+        <div class="use-panel" id="upanel-rupiah" role="tabpanel" aria-labelledby="utab-rupiah" hidden>
+          <p class="use-intro">Format dan baca nominal Rupiah, singkatan (1,2 jt), dan terbilang.</p>
+          <div class="code-grid">
+            <figure>
+              <figcaption><span>Format dan baca</span></figcaption>
+              <pre><code>import {
+  formatRupiah,
+  parseRupiah,
+} from '@dmsandhika/kepo/currency';
 
 formatRupiah(1250000);
 // ok: 'Rp1.250.000'
 
 parseRupiah('Rp1.250.000,-'); // ok: 1250000
 parseRupiah('1,2 jt');        // ok: 1200000</code></pre>
-          </figure>
-          <figure>
-            <figcaption>Singkatan dan terbilang</figcaption>
-            <pre><code>import { abbreviateRupiah, terbilang } from '@dmsandhika/kepo/currency';
+            </figure>
+            <figure>
+              <figcaption><span>Singkatan dan terbilang</span></figcaption>
+              <pre><code>import {
+  abbreviateRupiah,
+  terbilang,
+} from '@dmsandhika/kepo/currency';
 
 abbreviateRupiah(1250000);
 // ok: 'Rp1,3 jt'
 
 terbilang(1250000);
 // ok: 'satu juta dua ratus lima puluh ribu'</code></pre>
-          </figure>
+            </figure>
+          </div>
         </div>
-        <div class="code-grid">
-          <figure>
-            <figcaption>NIK ke provinsi, kab/kota, kecamatan</figcaption>
-            <pre><code>import { lookupNik } from '@dmsandhika/kepo/region';
+        <div class="use-panel" id="upanel-region" role="tabpanel" aria-labelledby="utab-region" hidden>
+          <p class="use-intro">Provinsi sampai desa/kelurahan, dari NIK atau kode pos. Desa dan kode pos dimuat per provinsi (async).</p>
+          <div class="code-grid">
+            <figure>
+              <figcaption><span>NIK ke kecamatan</span></figcaption>
+              <pre><code>import { lookupNik } from '@dmsandhika/kepo/region';
 
 lookupNik('3204110609970001');
-// ok: { province: { code: '32', name: 'Jawa Barat' },
-//       regency:  { name: 'Kabupaten Bandung', … },
-//       district: { code: '320411', name: 'Katapang', … } }
+// ok: { province: { name: 'Jawa Barat', … },
+//       regency: { name: 'Kabupaten Bandung', … },
+//       district: { name: 'Katapang', … } }
 
 lookupNik('9101011234567890');
-// ok: { province: { name: 'Papua' },
-//       regency: null, district: null }  (kode lama, bukan error)</code></pre>
-          </figure>
-          <figure>
-            <figcaption>Desa/kelurahan dan kode pos (async)</figcaption>
-            <pre><code>import { getVillage, findByPostalCode } from '@dmsandhika/kepo/region';
+// ok: { province: { name: 'Papua', … },
+//       regency: null, district: null }
+// kode lama setelah pemekaran, bukan error</code></pre>
+            </figure>
+            <figure>
+              <figcaption><span>Desa/kelurahan dan kode pos (async)</span></figcaption>
+              <pre><code>import {
+  getVillage,
+  findByPostalCode,
+} from '@dmsandhika/kepo/region';
 
 await getVillage('3204112001');
 // ok: { name: 'Sangkanhurip',
@@ -465,31 +521,41 @@ await getVillage('3204112001');
 await findByPostalCode('40921');
 // ok: [{ district: Katapang,
 //        regency: Kabupaten Bandung, … }]</code></pre>
-          </figure>
+            </figure>
+          </div>
         </div>
-        <div class="code-grid">
-          <figure>
-            <figcaption>Adapter zod: pesan kepo masuk ke form</figcaption>
-            <pre><code>import { z } from 'zod';
-import { nik, phoneId, rupiah } from '@dmsandhika/kepo/zod';
+        <div class="use-panel" id="upanel-schema" role="tabpanel" aria-labelledby="utab-schema" hidden>
+          <p class="use-intro">Pakai di form: pesan error kepo masuk langsung ke zod atau valibot.</p>
+          <div class="code-grid">
+            <figure>
+              <figcaption><span>Adapter zod</span></figcaption>
+              <pre><code>import { z } from 'zod';
+import {
+  nik,
+  phoneId,
+  rupiah,
+} from '@dmsandhika/kepo/zod';
 
 const Form = z.object({
-  nik: nik(),       // → '3204110609970001'
-  hp: phoneId(),    // → '+6281234567890'
-  gaji: rupiah(),   // 'Rp5.000.000' → 5000000
+  nik: nik(),     // → '3204110609970001'
+  hp: phoneId(),  // → '+6281234567890'
+  gaji: rupiah(), // 'Rp5.000.000' → 5000000
 });</code></pre>
-          </figure>
-          <figure>
-            <figcaption>Adapter valibot: API yang sama</figcaption>
-            <pre><code>import * as v from 'valibot';
+            </figure>
+            <figure>
+              <figcaption><span>Adapter valibot: API yang sama</span></figcaption>
+              <pre><code>import * as v from 'valibot';
 import { nik, npwp } from '@dmsandhika/kepo/valibot';
 
 const Form = v.object({
   nik: nik(),
   npwp: npwp({ style: 'dotted' }),
 });
-// Contoh lengkap: examples/react-hook-form</code></pre>
-          </figure>
+
+// Contoh lengkap dengan React Hook Form:
+// examples/react-hook-form</code></pre>
+            </figure>
+          </div>
         </div>
       </section>
 

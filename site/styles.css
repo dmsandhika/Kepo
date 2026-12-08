@@ -311,6 +311,7 @@ h2 {
 /* Demo tabs */
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin-bottom: 14px;
 }
@@ -680,10 +681,47 @@ figure {
 }
 
 figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 8px;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 600;
+}
+
+.snip-copy {
+  font: 500 0.75rem var(--sans);
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
   color: var(--muted);
+  cursor: pointer;
+}
+
+.snip-copy:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.use-intro {
+  margin: 0 0 16px;
+  max-width: 70ch;
+  color: var(--muted);
+}
+
+/* Warna contoh kode */
+.c {
+  color: var(--muted);
+}
+
+.k {
+  color: var(--accent);
+}
+
+.s {
+  color: var(--ok);
 }
 
 figure pre {

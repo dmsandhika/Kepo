@@ -1,0 +1,59 @@
+name: Update region data
+
+# Cek mingguan apakah sumber data wilayah punya rilis baru. Kalau hasil generate berbeda,
+# buka PR berisi data baru dan changeset patch. Tidak ada diff = tidak ada PR.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-region-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Generate dari rilis terbaru
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/generate-region-data.ts --latest
+      - name: Buka PR kalau datanya berubah
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(git status --porcelain -- src/region/data scripts/region-source.json)" ]; then
+            echo "Data wilayah tidak berubah."
+            exit 0
+          fi
+          tag=$(node -p "require('./scripts/region-source.json').wilayahTag")
+          branch="chore/region-data-${tag}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
+            echo "PR untuk ${tag} sudah terbuka."
+            exit 0
+          fi
+          git checkout -b "$branch"
+          cat > .changeset/region-data-update.md <<CHANGESET
+          ---
+          '@dmsandhika/kepo': patch
+          ---
+
+          Perbarui data wilayah ke rilis \`${tag}\` dari cahyadsn/wilayah (dan commit terbaru wilayah_kodepos).
+          CHANGESET
+          git add src/region/data scripts/region-source.json .changeset/region-data-update.md
+          git commit -m "chore(region): update data to ${tag}"
+          git push --force origin "$branch"
+          gh pr create --base master --head "$branch" \
+            --title "chore(region): update data to ${tag}" \
+            --body "Dibuat otomatis oleh workflow Update region data. Periksa diff data sebelum merge: jumlah wilayah, nama yang berubah, dan kode yang hilang. CI tidak otomatis berjalan pada PR yang dibuat dengan GITHUB_TOKEN; tutup lalu buka ulang PR ini untuk memicunya."

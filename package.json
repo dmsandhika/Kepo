@@ -24,6 +24,7 @@
     "dist",
     "README.md",
     "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
     "CHANGELOG.md"
   ],
   "main": "./dist/index.cjs",
@@ -78,6 +79,16 @@
       "require": {
         "types": "./dist/currency/index.d.cts",
         "default": "./dist/currency/index.cjs"
+      }
+    },
+    "./region": {
+      "import": {
+        "types": "./dist/region/index.d.ts",
+        "default": "./dist/region/index.js"
+      },
+      "require": {
+        "types": "./dist/region/index.d.cts",
+        "default": "./dist/region/index.cjs"
       }
     },
     "./zod": {

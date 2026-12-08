@@ -50,6 +50,16 @@
         "default": "./dist/nik/index.cjs"
       }
     },
+    "./phone": {
+      "import": {
+        "types": "./dist/phone/index.d.ts",
+        "default": "./dist/phone/index.js"
+      },
+      "require": {
+        "types": "./dist/phone/index.d.cts",
+        "default": "./dist/phone/index.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
